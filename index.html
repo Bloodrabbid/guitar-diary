@@ -56,6 +56,11 @@ a{color:inherit}
 
 .cols{display:grid;gap:16px;padding-block:24px}
 @media(min-width:900px){.cols{grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:start}}
+.auto{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;align-items:start;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
+.auto input{width:20px;height:20px;accent-color:var(--acc);margin:2px 0 0}
+.auto small{display:block;color:var(--mut);font-size:14px}
+.plan input:disabled{opacity:.6}
+.cue{min-height:3em;text-align:center;font-size:15px;max-width:30ch}
 .plan{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
 .plan label{display:grid;grid-template-columns:22px 56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 8px;border-radius:10px;border:1px solid transparent;cursor:pointer;min-height:48px}
 .plan label:has(input:checked){background:var(--bg);border-color:var(--line)}
@@ -203,7 +208,7 @@ details p{color:var(--mut);font-size:14px;max-width:68ch;margin-top:8px}
     <div class="cols">
       <div class="card" id="plan-card">
         <h2>План на сегодня</h2>
-        <p class="mut">Отметь упражнения, которые играешь. Первая неделя — первые пять, упор на «Змейку».</p>
+        <label class="auto"><input type="checkbox" id="auto" checked><span><b>Режим курса</b><small id="auto-note">План, темп и запись в дневник — автоматически</small></span></label>
         <ul class="plan" id="plan"></ul>
         <div class="setrow">
           <label>Работа <select id="set-work"><option>5</option><option>8</option><option>10</option><option>15</option></select> мин</label>
@@ -265,7 +270,8 @@ details p{color:var(--mut);font-size:14px;max-width:68ch;margin-top:8px}
   <p class="mut">Девиз первого этапа курса</p>
   <div class="cols3">
     <div class="card"><h2>Как устроено занятие</h2>
-      <ol><li>100 минут = 10 упражнений по 10 минут: 8 работаешь, 2 отдыхаешь.</li><li>Первая неделя — упражнения 1–5. Старт 50 BPM, каждый день +2 BPM.</li><li>Минуты на каждое упражнение записываются в дневник.</li><li>Держишь заданный темп, без импровизации, следишь за постановкой руки и чистотой нот.</li></ol></div>
+      <ol><li>100 минут = 10 упражнений по 10 минут: 8 работаешь, 2 отдыхаешь.</li><li>Первая неделя — упражнения 1–5. Старт 50 BPM, каждый день +2 BPM.</li><li>Минуты на каждое упражнение записываются в дневник.</li><li>Держишь заданный темп, без импровизации, следишь за постановкой руки и чистотой нот.</li></ol>
+      <p class="note" style="margin-top:10px">В режиме курса сайт соблюдает это сам: набор упражнений, 8 и 2 минуты, темп дня и запись в дневник.</p></div>
     <div class="card"><h2>Правила</h2>
       <ol><li>Скорость интересна в последнюю очередь.</li><li>Главное — качество на низкой скорости.</li><li>Лень — первый враг.</li><li>Перед занятием мыть руки с мылом.</li><li>Спиртное и гитара несовместимы.</li><li>Гитару не ставить у батареи и не прислонять к стене.</li></ol></div>
     <div class="card"><h2>Оснащение</h2>
@@ -295,6 +301,7 @@ details p{color:var(--mut);font-size:14px;max-width:68ch;margin-top:8px}
         <div class="ring" id="p-ringbox"><svg viewBox="0 0 120 120"><circle class="rg" cx="60" cy="60" r="54"/><circle class="rf" id="p-ring" cx="60" cy="60" r="54" stroke-dasharray="339.3" stroke-dashoffset="0"/></svg>
           <div class="ring-in"><span class="mut" id="p-phase">Работа</span><span class="num" id="p-time">8:00</span></div></div>
         <div class="bpm"><button id="b-dn" aria-label="Медленнее">−</button><div><span class="num" id="p-bpm">60</span><small>BPM</small></div><button id="b-up" aria-label="Быстрее">+</button><i class="pulse" id="p-pulse"></i></div>
+        <p class="cue mut" id="p-cue"></p>
         <div class="tg"><label><input type="checkbox" id="o-click" checked>Метроном</label><label><input type="checkbox" id="o-notes" checked>Звук нот</label></div>
         <div class="acts"><button class="btn" id="p-go">Старт</button><button class="btn ghost" id="p-next">Дальше</button><button class="btn ghost" id="p-fin">Закончить</button></div>
       </div>
@@ -547,39 +554,47 @@ function analyse(v) {
     toStrings: Math.round((G.str - (minutes / 60) % G.str) * 10) / 10}};
 }
 let last = null;
+const DAY = () => new Date().getDate();
 const todayKey = () => last && last.cur[last.lastTable + '|' + new Date().getDate()] ? last.lastTable + '|' + new Date().getDate() : '';
-const targetBpm = () => last && last.summary.lastBpm ? last.summary.lastBpm + 2 : 50;
+const targetBpm = () => { const tk = todayKey(); return tk && last.cur[tk].bpm ? last.cur[tk].bpm : last && last.summary.lastBpm ? last.summary.lastBpm + 2 : 50; };
 
 /* ---------- сегодня ---------- */
 const P = {ids: [1, 2, 3, 4, 5], work: 8, rest: 2};
 try { const a = JSON.parse(store.get('plan')); if (Array.isArray(a) && a.length) P.ids = a.filter((n) => EX[n - 1]); } catch (e) {}
 P.work = +store.get('work') || 8; P.rest = store.get('rest') === '' ? 2 : +store.get('rest');
+P.auto = store.get('auto') !== '0';
+const week1 = () => !last || last.summary.days < 7;
+const plan = () => P.auto ? {ids: week1() ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], work: 8, rest: 2} : {ids: P.ids, work: P.work, rest: P.rest};
 const pending = () => { try { return JSON.parse(store.get('pending')) || null; } catch (e) { return null; } };
 const accMin = (acc) => Object.values(acc || {}).reduce((s, x) => s + Math.round(x / 60), 0);
 
 function renderPlan() {
+  const pp = plan();
+  $('auto').checked = P.auto;
   $('plan').replaceChildren(...EX.map((e) => {
     const li = document.createElement('li'), l = document.createElement('label');
-    l.innerHTML = `<input type="checkbox" value="${e.n}"${P.ids.includes(e.n) ? ' checked' : ''}><span class="mini diag">${diagram(e, null, false)}</span><b>${e.n}. ${e.t}</b>${e.n === 3 ? '<span class="tag">упор</span>' : e.n <= 5 ? '<span class="tag wk">неделя 1</span>' : ''}`;
+    l.innerHTML = `<input type="checkbox" value="${e.n}"${pp.ids.includes(e.n) ? ' checked' : ''}${P.auto ? ' disabled' : ''}><span class="mini diag">${diagram(e, null, false)}</span><b>${e.n}. ${e.t}</b>${e.n === 3 ? '<span class="tag">упор</span>' : e.n <= 5 ? '<span class="tag wk">неделя 1</span>' : ''}`;
     li.append(l); return li;
   }));
-  $('set-work').value = P.work; $('set-rest').value = P.rest;
+  $('set-work').value = pp.work; $('set-rest').value = pp.rest; $('set-work').disabled = $('set-rest').disabled = P.auto;
   planTotal();
 }
 function planTotal() {
-  const n = P.ids.length, tot = n * P.work + Math.max(0, n - 1) * P.rest;
+  const pp = plan(), n = pp.ids.length, tot = n * pp.work + Math.max(0, n - 1) * pp.rest;
+  $('auto-note').textContent = P.auto ? (week1() ? 'Первая неделя: упражнения 1–5. ' : 'После первой недели: упражнения 1–10. ') + `8 минут работы, 2 отдыха, темп дня ${targetBpm()} BPM зафиксирован, минуты и темп записываются сами.` : 'Выключен: упражнения, время и темп выбираешь сам.';
   $('plan-total').textContent = n ? `Итого ${tot} мин` : 'Выбери хотя бы одно упражнение';
   $('go').disabled = !n;
   renderHero();
 }
+$('auto').addEventListener('change', (e) => { P.auto = e.target.checked; store.set('auto', P.auto ? '' : '0'); renderPlan(); });
 $('plan').addEventListener('change', () => { P.ids = [...$('plan').querySelectorAll('input:checked')].map((i) => +i.value); store.set('plan', JSON.stringify(P.ids)); planTotal(); });
 $('set-work').addEventListener('change', (e) => { P.work = +e.target.value; store.set('work', String(P.work)); planTotal(); });
 $('set-rest').addEventListener('change', (e) => { P.rest = +e.target.value; store.set('rest', String(P.rest)); planTotal(); });
 
 function renderHero() {
-  const n = P.ids.length, tk = todayKey(), done = tk ? last.cur[tk].minutes : 0;
-  $('h-title').textContent = done > 0 ? `Сегодня уже сыграно ${done} мин` : `Сегодня: ${n} ${plural(n, 'упражнение', 'упражнения', 'упражнений')}, ${n * P.work + Math.max(0, n - 1) * P.rest} мин, ${targetBpm()} BPM`;
-  $('h-sub').textContent = last ? (last.summary.lastBpm ? `Прошлая запись темпа — ${last.summary.lastBpm} BPM, сегодня +2. ` : 'Стартовый темп — 50 BPM. ') + `Сыграно ${fmt(last.summary.hours)} ч из ${G.goal}.` : 'Первый этап курса — 1000 часов с гитарой.';
+  const pp = plan(), n = pp.ids.length, tk = todayKey(), done = tk ? last.cur[tk].minutes : 0;
+  $('h-title').textContent = done > 0 ? `Сегодня уже сыграно ${done} мин` : `Сегодня: ${n} ${plural(n, 'упражнение', 'упражнения', 'упражнений')}, ${n * pp.work + Math.max(0, n - 1) * pp.rest} мин, ${targetBpm()} BPM`;
+  $('h-sub').textContent = last ? (tk && last.cur[tk].bpm ? `Темп дня — ${last.cur[tk].bpm} BPM. ` : last.summary.lastBpm ? `Прошлая запись темпа — ${last.summary.lastBpm} BPM, сегодня +2. ` : 'Стартовый темп — 50 BPM. ') + `Сыграно ${fmt(last.summary.hours)} ч из ${G.goal}.` : 'Первый этап курса — 1000 часов с гитарой.';
   const p = pending(), pm = p ? accMin(p.acc) : 0;
   $('pend').hidden = !pm; $('pend').textContent = pm ? `Сохранить прошлое занятие: ${pm} мин` : '';
   drawNeck();
@@ -626,16 +641,17 @@ $('exgrid').addEventListener('click', (ev) => { const b = ev.target.closest('.ex
 
 /* ---------- занятие ---------- */
 let S = null, wake = null;
+const CUES = ['Темп дня зафиксирован. Играй ровно под метроном.', 'Постановка: кисть расслаблена, большой палец за грифом.', 'Чистота: каждая нота звучит без дребезга?', 'Пальцы низко над ладами.', 'Без импровизации — только это упражнение.', 'Плечи опущены, дыши ровно.'];
 const pl = $('pl');
-function startSession(ids) {
+function startSession(ids, course) {
   const p = pending();
-  S = {ids, i: 0, phase: 'work', left: 0, total: 0, acc: p ? p.acc : {}, run: false, ts: 0, saved: 0};
-  M.bpm = p && p.bpm ? p.bpm : targetBpm();
+  S = {course: !!course, ids, i: 0, phase: 'work', left: 0, total: 0, acc: p ? p.acc : {}, run: false, ts: 0, saved: 0};
+  M.bpm = course ? targetBpm() : p && p.bpm ? p.bpm : targetBpm();
   setPhase('work');
   $('p-live').hidden = false; $('p-done').hidden = true;
   renderEx(); if (!pl.open) pl.showModal();
 }
-const workSec = () => FAST ? 4 : P.work * 60, restSec = () => FAST ? 2 : P.rest * 60;
+const workSec = () => FAST ? 4 : plan().work * 60, restSec = () => FAST ? 2 : plan().rest * 60;
 const curEx = () => EX[S.ids[S.i] - 1];
 function setPhase(ph) { S.phase = ph; S.total = S.left = ph === 'work' ? workSec() : restSec(); }
 function renderEx() {
@@ -649,7 +665,9 @@ function renderEx() {
   $('p-diag').innerHTML = diagram(e, null, true);
   $('p-step').textContent = 'Нажми «Старт» — схема пойдёт в темпе метронома.';
   $('p-next').textContent = S.i < S.ids.length - 1 ? 'Дальше' : 'К итогам';
-  $('p-next').hidden = S.ids.length === 1;
+  $('p-next').hidden = S.ids.length === 1 || S.course;
+  $('b-dn').hidden = $('b-up').hidden = S.course;
+  $('p-cue').textContent = '';
   drawTimer();
 }
 function showStep(idx) {
@@ -665,6 +683,7 @@ function drawTimer() {
   $('p-ringbox').classList.toggle('rest', S.phase === 'rest');
   $('p-phase').textContent = S.phase === 'rest' ? 'Отдых' : 'Работа';
   $('p-bpm').textContent = M.bpm;
+  if (S.phase === 'work' && S.run) { const c = CUES[Math.floor((S.total - S.left) / (FAST ? 1.5 : 45)) % CUES.length]; if ($('p-cue').textContent !== c) $('p-cue').textContent = c; }
   $('p-go').textContent = S.run ? 'Пауза' : S.left < S.total ? 'Продолжить' : 'Старт';
 }
 async function setRun(on) {
@@ -700,10 +719,10 @@ $('b-up').addEventListener('click', () => { M.bpm = Math.min(260, M.bpm + 2); dr
 function closePlayer() { if (S) { setRun(false); keep(); } S = null; if (pl.open) pl.close(); renderHero(); }
 $('p-x').addEventListener('click', closePlayer);
 pl.addEventListener('cancel', (e) => { e.preventDefault(); closePlayer(); });
-$('go').addEventListener('click', () => startSession(P.ids.slice().sort((a, b) => a - b)));
+$('go').addEventListener('click', () => startSession(plan().ids.slice().sort((a, b) => a - b), P.auto));
 
 /* ---------- итоги и запись ---------- */
-function finish() { setRun(false); keep(); openDone(false); }
+function finish() { const auto = S.course && store.get('pin') && last && accMin(S.acc) > 0; setRun(false); keep(); openDone(false); if (auto) $('d-form').requestSubmit(); }
 function openDone(manual) {
   if (!S) S = {ids: [], i: 0, acc: {}, run: false, phase: 'work', manual: true};
   $('p-live').hidden = true; $('p-done').hidden = false; $('d-after').hidden = true; $('d-form').hidden = false; $('p-count').textContent = '';
@@ -714,9 +733,10 @@ function openDone(manual) {
   $('d-list').replaceChildren(...ids.map((n) => { const l = document.createElement('label'); l.innerHTML = `<span>${n}. ${EX[n - 1].t}<small data-now="${n}"></small></span><input type="number" inputmode="numeric" min="0" max="600" data-n="${n}" value="${manual ? '' : Math.round(acc[n] / 60)}" placeholder="мин">`; return l; }));
   const sel = $('d-day'), keys = last ? Object.keys(last.cur) : [];
   sel.replaceChildren(...keys.map((k) => new Option(`Табл. ${last.cur[k].table} · ${last.cur[k].day}-е число`, k)));
-  const tk = todayKey(), inLast = keys.filter((k) => last.cur[k].table === last.lastTable);
-  if (keys.length) sel.value = tk || inLast.find((k) => last.cur[k].bpm == null && !last.cur[k].minutes) || inLast[inLast.length - 1];
-  $('d-hint').textContent = !keys.length ? 'Таблица не загрузилась — сохранить сейчас нельзя. Минуты останутся в этом браузере.' : tk ? '' : `В последней таблице нет столбца на ${new Date().getDate()}-е число. Выбери другой день или добавь столбец в таблице и обнови страницу.`;
+  const tk = todayKey(), nk = last ? `${last.lastTable}|${DAY()}|new` : '';
+  if (keys.length && !tk) sel.prepend(new Option(`Сегодня, ${DAY()}-е число — новый столбец`, nk));
+  if (keys.length) sel.value = tk || nk;
+  $('d-hint').textContent = !keys.length ? 'Таблица не загрузилась — сохранить сейчас нельзя. Минуты останутся в этом браузере.' : '';
   $('d-bpm').value = manual ? '' : M.bpm;
   $('d-pinw').hidden = !!store.get('pin');
   $('d-msg').textContent = ''; $('d-msg').className = 'msg';
@@ -732,12 +752,14 @@ $('pend').addEventListener('click', () => { const p = pending(); if (!p) return;
 $('d-drop').addEventListener('click', () => { if (S && !S.manual) store.set('pending', ''); S = null; pl.close(); renderHero(); });
 $('d-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  const msg = $('d-msg'), c = last.cur[$('d-day').value], pin = store.get('pin') || $('d-pin').value.trim();
+  const key = $('d-day').value, isNew = key.endsWith('|new'), msg = $('d-msg'), pin = store.get('pin') || $('d-pin').value.trim();
+  const c = isNew ? {table: +key.split('|')[0], day: +key.split('|')[1], bpm: null, ex: {}} : last.cur[key];
   msg.className = 'msg';
   if (!pin) { msg.className = 'msg bad'; msg.textContent = 'Введи PIN.'; return; }
   const minutes = {}; let added = 0;
   $('d-list').querySelectorAll('input').forEach((inp) => { const v = Math.round(+inp.value || 0), name = last.names[inp.dataset.n - 1]; if (v > 0 && name) { minutes[name] = (c.ex[name] || 0) + v; added += v; } });
   const body = {pin, table: c.table, day: c.day, minutes}, bpm = +$('d-bpm').value;
+  if (isNew) body.create = true;
   if (bpm > 0 && bpm !== c.bpm) body.bpm = bpm;
   if (!added && body.bpm == null) { msg.textContent = 'Нечего сохранять.'; return; }
   $('d-save').disabled = true; msg.textContent = 'Сохраняю…';
@@ -752,7 +774,7 @@ $('d-form').addEventListener('submit', async (ev) => {
     await load();
     $('d-after-str').textContent = `До замены струн осталось ${fmt(last.summary.toStrings)} ч.`;
   } catch (e) {
-    msg.className = 'msg bad'; msg.textContent = 'Не сохранилось: ' + e.message + '. Минуты остались в этом браузере.';
+    msg.className = 'msg bad'; msg.textContent = /нет дня/.test(e.message) ? `В таблице нет столбца на ${c.day}-е число, а скрипт таблицы пока не умеет его добавлять. Обнови скрипт или выбери другой день. Минуты остались в этом браузере.` : 'Не сохранилось: ' + e.message + '. Минуты остались в этом браузере.';
     if (/PIN/i.test(e.message)) { store.set('pin', ''); $('d-pinw').hidden = false; }
   } finally { $('d-save').disabled = false; }
 });
@@ -814,7 +836,7 @@ async function load() {
     $('err').hidden = false;
     $('err').textContent = 'Дневник не загрузился (' + e.message + '). Упражнения и таймер работают, но прогресс и запись недоступны. Проверь, что в Google-таблице включён доступ «Все, у кого есть ссылка — читатель», и обнови страницу.';
   }
-  renderHero(); renderRem();
+  renderPlan(); renderRem();
 }
 const VIEWS = ['today', 'technique', 'progress', 'fretboard', 'course'];
 function route() {

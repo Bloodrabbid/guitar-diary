@@ -26,6 +26,13 @@ function doPost(e) {
     if (dateRow < 0) return reply({ok: false, error: 'Нет таблицы ' + req.table});
     let col = -1;
     for (let c = 2; c < v[dateRow].length; c++) if (num(v[dateRow][c]) === Number(req.day)) { col = c; break; }
+    if (col < 0 && req.create) {
+      const day = Number(req.day);
+      if (!(day >= 1 && day <= 31)) return reply({ok: false, error: 'Неверное число месяца'});
+      for (let c = 2; c < sh.getMaxColumns(); c++) if (String(v[dateRow][c] || '').trim() === '') { col = c; break; }
+      if (col < 0) return reply({ok: false, error: 'В таблице ' + req.table + ' нет свободного столбца'});
+      sh.getRange(dateRow + 1, col + 1).setValue(day);
+    }
     if (col < 0) return reply({ok: false, error: 'В таблице ' + req.table + ' нет дня ' + req.day});
 
     const bpmRow = b(dateRow + 1) === 'BPM' ? dateRow + 1 : -1;
