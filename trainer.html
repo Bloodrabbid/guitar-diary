@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ноты на грифе</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: дружелюбный тренажёр, без лишнего
+   IDEA: гриф чёрного LP Junior, вид спереди — палисандр, перламутровые метки
+   PICTURE: вертикальный гриф 0–12 лад, ноты кружками
+   COLOUR+TYPE: чёрный лак, палисандр, кремовые ноты, коралловый акцент; Onest
+   LAYOUT: заголовок, режимы, струны, гриф, панель ответов, шпаргалка */
+:root{color-scheme:light dark;--bg:light-dark(#f5f4f1,#0d0d0e);--ink:light-dark(#161514,#f1efe9);--mut:light-dark(#6a665f,#a39f97);--card:light-dark(#ffffff,#18181a);--line:light-dark(#e2dfd8,#2b2b2e);--acc:#e5484d;--ok:#23955f;--cream:#f0e6cf}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.band{padding:clamp(20px,4vw,48px) max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1000px;margin:auto;padding-bottom:0}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 18px}
+.tabs{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:14px}
+.tabs button{border:0;background:none;padding:10px 14px;border-radius:10px;font-weight:600;min-height:44px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.lbl{font-size:13px;color:var(--mut);width:100%}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip small{font-weight:400;opacity:.8;margin-left:4px}
+</style>
+<header class="band">
+  <h1>Ноты на грифе</h1>
+  <p class="sub">Стандартный строй E A D G B E, лады 0–12 (после 12-го всё повторяется).</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tMap" aria-selected="true">Карта</button>
+    <button role="tab" id="tQuiz" aria-selected="false">Тренировка</button>
+    <button role="tab" id="tEar" aria-selected="false">На слух</button>
+  </div>
+  <div class="row" id="strs"><span class="lbl">Струны в фокусе</span></div>
+  <div class="row">
+    <button class="chip" id="oNat" aria-pressed="false">Только без диезов</button>
+    <button class="chip" id="oRu" aria-pressed="false">До Ре Ми</button>
+    <button class="chip" id="oSnd" aria-pressed="true">Звук</button>
+  </div>
+    <div id="qset" class="qset" hidden>
+      <div class="row"><button class="chip" data-qt="open">Открытые струны</button><button class="chip" data-qt="mix">Вперемешку</button><button class="chip" data-qt="name">Назови ноту</button><button class="chip" data-qt="find">Найди лад</button></div>
+    </div>
+    <div id="eset" class="qset" hidden>
+      <div class="row"><button class="chip" data-lv="open">Открытые струны</button><button class="chip" data-lv="6">6-я струна</button><button class="chip" data-lv="5">5-я струна</button><button class="chip" data-lv="focus">Все в фокусе</button></div>
+    </div>
+    <div id="mxrow" class="qset" hidden>
+      <div class="row"><button class="chip" data-mx="5">Лады 0–5</button><button class="chip" data-mx="12">Лады 0–12</button></div>
+    </div>
+</header>
+
+<style>
+.wrap{max-width:1000px;margin:auto;display:grid;gap:22px;padding-top:12px}
+@media(min-width:860px){.wrap{grid-template-columns:minmax(0,440px) minmax(0,1fr);align-items:start}.panel{position:sticky;top:16px}}
+.board{display:grid;grid-template-columns:28px repeat(6,minmax(0,1fr));background:linear-gradient(160deg,#1d1d1f,#0b0b0c 60%);border-radius:20px;padding:6px 12px 16px 4px;width:100%;max-width:440px;margin-inline:auto;box-shadow:0 18px 40px -18px #0009,inset 0 1px 0 #ffffff1a}
+.wood{grid-row:2/14;grid-column:2/8;background:linear-gradient(90deg,#3a2018,#57311f 22%,#4a2a1e 48%,#5b3424 74%,#3a2018);border-radius:2px}
+.c{position:relative;z-index:2;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer;border-bottom:2px solid #b9b4aa;-webkit-tap-highlight-color:transparent}
+.c.o{border-bottom:7px solid var(--cream)}
+.c i{position:absolute;top:0;bottom:-2px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,#7d7a74,#ece9e2,#7d7a74);pointer-events:none}
+.c.o i{bottom:-7px}
+.n{position:relative;min-width:30px;height:30px;padding:0 5px;border-radius:15px;display:grid;place-items:center;font-size:13px;font-weight:800;background:var(--cream);color:#1b1410;box-shadow:0 1px 3px #0008;transition:transform .15s}
+.n.sh{background:#141010d0;color:var(--cream);border:1.5px solid #f0e6cf88;font-size:11px;font-weight:600;box-shadow:none}
+.ru .n{font-size:11px}
+.compact .n{min-width:26px;height:26px;border-radius:13px;font-size:12px}
+.off .n{opacity:.22}
+.hide .n{visibility:hidden}
+.hi .n{background:var(--acc);color:#fff;border-color:var(--acc);opacity:1;transform:scale(1.14)}
+.fn{z-index:2;display:grid;place-items:center;font-size:12px;color:#8c877e}
+.inl{z-index:1;display:flex;justify-content:center;align-items:center;pointer-events:none}
+.inl.d{justify-content:space-around}
+.inl b{width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffdf6,#d9d1c0);opacity:.9}
+.quiz .c .n{visibility:hidden}
+.quiz .c.tgt .n,.quiz .c.ok .n,.quiz .c.bad .n{visibility:visible;opacity:1}
+.tgt .n{background:var(--acc);color:#fff;border:0;animation:pl 1.2s infinite}
+@keyframes pl{0%{box-shadow:0 0 0 0 #e5484daa}100%{box-shadow:0 0 0 12px #e5484d00}}
+.c.ok .n{background:var(--ok);color:#fff;border:0}
+.c.bad .n{background:var(--acc);color:#fff;border:0}
+.quiz.find .c.ts i{background:linear-gradient(90deg,#b8322f,#ff8a7a,#b8322f)}
+.quiz.find .c:not(.ts){cursor:default}
+</style>
+<main class="band wrap">
+  <div class="board" id="board" aria-label="Гриф гитары"></div>
+
+  <style>
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+  .prompt{font-size:20px;line-height:1.3;margin:0 0 14px;min-height:52px}
+  .prompt b{color:var(--acc);white-space:nowrap}
+  .pad{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+  .pad button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:800;font-size:16px;cursor:pointer}
+  .pad button.sh{font-weight:600;font-size:14px;color:var(--mut)}
+  .pad button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  .pad button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+  .pad button.bad{background:var(--acc);border-color:var(--acc);color:#fff}
+  .pad[hidden]{display:none}
+  .pad.acts{grid-template-columns:1fr 1fr}.pad.acts button{font-size:15px;font-weight:600}.pad.acts button:first-child{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .stats{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:14px;color:var(--mut)}
+  .stats b{color:var(--ink);font-size:18px}
+  .qset{margin-bottom:12px}
+  .qset .chip{min-height:40px;padding:6px 12px;font-size:14px}
+  .link{border:0;background:none;color:var(--mut);text-decoration:underline;cursor:pointer;padding:8px 0;font-size:14px}
+  @media(max-width:859px){.panel{padding:12px}.prompt{font-size:18px;min-height:0;margin-bottom:10px}.pad{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}}
+  </style>
+  <section class="panel" id="panel">
+    <p class="prompt" id="prompt"></p>
+    <div class="pad" id="pad"></div>
+    <div class="stats" id="stats" hidden></div>
+  </section>
+</main>
+
+<style>
+.cheat{max-width:1000px;margin:auto;padding-top:8px}
+.cheat h2{font-size:26px;line-height:1.1;margin:28px 0 12px}
+.cheat h2:first-child{margin-top:0}
+.cheat h3{font-size:18px;margin:22px 0 6px}
+.cheat p{margin:0 0 10px;max-width:68ch}
+.strip{display:flex;gap:4px;overflow-x:auto;padding:22px 2px 24px;margin:6px 0 4px}
+.strip div{flex:1 0 46px;position:relative;height:52px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:14px;background:var(--cream);color:#1b1410}
+.strip .sh{background:#1d1a18;color:var(--cream);font-weight:600;font-size:12px}
+.strip .gap{box-shadow:-6px 0 0 -2px var(--acc)}
+.strip .gap::before{content:"без ♯";position:absolute;top:-19px;left:-22px;width:40px;text-align:center;font-size:11px;font-weight:600;color:var(--acc)}
+.strip span{position:absolute;bottom:-17px;font-size:11px;color:var(--mut);font-weight:400}
+.note{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:14px 16px;margin:12px 0;max-width:68ch}
+.note p:last-child{margin:0}
+.tbls{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-bottom:18px}
+table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+caption{text-align:left;font-weight:600;padding:0 0 6px}
+td,th{padding:8px 4px;text-align:center;border-top:1px solid var(--line)}
+th{font-size:12px;color:var(--mut);font-weight:400;border:0}
+td{font-weight:800}
+.plan{margin:0;padding-left:22px;max-width:68ch}
+.plan li{margin-bottom:8px}
+</style>
+<section class="band cheat">
+  <h2>Как устроены ноты</h2>
+  <h3>1. Один лад — один полутон</h3>
+  <p>Нот всего 12, дальше они повторяются по кругу. Каждый следующий лад на любой струне — следующая нота в этом ряду. Номер под нотой — лад на 6-й струне.</p>
+  <div class="strip" id="strip"></div>
+  <p>Почти между всеми нотами есть «промежуточная» с диезом. Исключение одно: <b>Ми–Фа</b> и <b>Си–До</b> стоят на соседних ладах.</p>
+
+  <div class="note">
+    <p><b>А как же Ми♯ и Си♯?</b> Они существуют, но это не отдельные звуки. Диез поднимает ноту на полутон, а от Ми до Фа и так ровно полутон. Значит, Ми♯ попадает на тот же лад, что и Фа, — это один звук с двумя названиями (энгармонизм). Так же Си♯ = До.</p>
+    <p>Работает и в другую сторону: Фа♭ = Ми, До♭ = Си. А До♯ = Ре♭, Фа♯ = Соль♭ и так далее — на грифе всё это один лад.</p>
+    <p>Названия вроде Ми♯ нужны в нотной записи, в некоторых тональностях (например, в Фа♯ мажоре). На грифе их можно не учить: ищешь Фа — это и есть Ми♯. В тренажёре промежуточные ноты подписаны через диез.</p>
+  </div>
+
+  <h3>2. На 12-м ладу всё повторяется</h3>
+  <p>12-й лад — та же нота, что открытая струна, только на октаву выше. 13-й = 1-й, 15-й = 3-й и так далее. Хватит выучить лады 0–11.</p>
+
+  <h3>3. 5-й лад = следующая открытая струна</h3>
+  <p>5-й лад 6-й струны (Ля) звучит как открытая 5-я, 5-й лад 5-й струны (Ре) — как открытая 4-я. Исключение: на 3-й струне (Соль) это 4-й лад, потому что 2-я струна Си на полутон ближе.</p>
+
+  <h3>4. Октавная фигура</h3>
+  <p>Нота с 6-й струны повторяется на 4-й, на 2 лада выше: Соль на 3-м ладу → Соль на 4-й струне, 5-й лад. С 5-й струны так же переходишь на 3-ю. Выучил одну ноту — нашёл вторую.</p>
+
+  <h2>Опорные лады</h2>
+  <p>Ноты на точках-метках плюс 8-й лад. От них остальное находится за шаг-два.</p>
+  <div class="tbls" id="tbls"></div>
+
+  <h2>Как учить</h2>
+  <ol class="plan">
+    <li>Режим «Только без диезов», одна 6-я струна. Сначала опорные лады из таблицы.</li>
+    <li>Остальные ноты отсчитывай от ближайшей опоры: лад вверх — нота выше.</li>
+    <li>Играй на гитаре и называй ноту вслух — запоминают и рука, и слух.</li>
+    <li>Когда 6-я идёт уверенно — 5-я струна, потом обе вместе, потом с диезами.</li>
+    <li>Упражнение «одна нота»: выбери, например, До и найди её на всех струнах (в «Карте» нажми её внизу).</li>
+    <li>«На слух»: сначала открытые струны, потом 6-я и 5-я с ладами 0–5, затем 0–12.</li>
+    <li>5–10 минут каждый день работают лучше, чем час раз в неделю.</li>
+  </ol>
+</section>
+
+<script>
+{
+const N=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const R=['До','До♯','Ре','Ре♯','Ми','Фа','Фа♯','Соль','Соль♯','Ля','Ля♯','Си'];
+const OPEN={6:40,5:45,4:50,3:55,2:59,1:64};
+const ORDER=[6,5,4,3,2,1];
+const GA={6:3.4,5:2.8,4:2.3,3:1.9,2:1.4,1:1.1};
+const $=id=>document.getElementById(id);
+const board=$('board'),pad=$('pad'),prompt=$('prompt'),stats=$('stats'),panel=$('panel');
+const isNat=k=>N[k].length===1;
+const noteOf=(s,f)=>(OPEN[s]+f)%12;
+const nm=k=>(st.ru?R:N)[k];
+const KEY='fretnotes-v1';
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const st={mode:'map',strings:new Set(saved.strings||[6,5]),nat:!!saved.nat,ru:!!saved.ru,snd:saved.snd!==false,sel:null,qt:saved.qt||'mix',max:saved.max||12,lv:saved.lv||'open'};
+const sc={right:0,total:0,streak:0,best:saved.best||0,miss:saved.miss||{}};
+let q=null,timer=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify({strings:[...st.strings],nat:st.nat,ru:st.ru,snd:st.snd,qt:st.qt,max:st.max,lv:st.lv,best:sc.best,miss:sc.miss}))}catch(e){}}
+
+let ac;
+const bufs={};let unlocked=false;
+function ctx(){if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}ac=new(window.AudioContext||window.webkitAudioContext)()}if(ac.state!=='running')ac.resume().catch(()=>{});return ac}
+function unlock(){if(unlocked)return;unlocked=true;try{ctx();
+  /* тихий звук через <audio> переводит iPhone в режим «медиа», чтобы играло даже при беззвучном режиме */
+  const sr=8000,n=800,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>[...t].forEach((c,j)=>v.setUint8(o+j,c.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  const a=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));a.setAttribute('playsinline','');a.play().catch(()=>{});
+  const sb=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=sb;src.connect(ac.destination);src.start(0)}catch(e){}}
+/* щипок струны: алгоритм Карплуса–Стронга */
+function pluck(m){if(bufs[m])return bufs[m];const sr=ac.sampleRate,fr=440*2**((m-69)/12),len=Math.floor(sr*2.2),b=ac.createBuffer(1,len,sr),d=b.getChannelData(0),P=sr/fr,N=Math.floor(P),fr2=P-N;
+  let prev=0;for(let i=0;i<=N+1;i++){const x=Math.random()*2-1;prev=prev*.45+x*.55;d[i]=prev}
+  const decay=fr<150?.9965:fr<300?.996:.9945;
+  for(let i=N+2;i<len;i++){const a=d[i-N]*(1-fr2)+d[i-N-1]*fr2,c=d[i-N-1]*(1-fr2)+d[i-N-2]*fr2;d[i]=(a+c)*.5*decay}
+  let pk=0;for(let i=0;i<len;i++)pk=Math.max(pk,Math.abs(d[i]));for(let i=0;i<len;i++)d[i]=d[i]/pk*.6;
+  const fade=Math.floor(sr*.05);for(let i=0;i<fade;i++)d[len-1-i]*=i/fade;
+  return bufs[m]=b}
+function play(m){if(!st.snd)return;try{unlock();ctx();const t=ac.currentTime,src=ac.createBufferSource(),g=ac.createGain(),lp=ac.createBiquadFilter();src.buffer=pluck(m);lp.type='lowpass';lp.frequency.value=4200;g.gain.value=.9;src.connect(lp);lp.connect(g);g.connect(ac.destination);src.start(t)}catch(e){}}
+addEventListener('pointerdown',unlock,{once:true});
+
+/* строим гриф */
+let h='<div class="wood"></div>';
+const rows=[];
+for(let f=0;f<=12;f++){
+  rows.push(f===0?'44px':Math.round(52-(f-1)*1.4)+'px');
+  h+=`<div class="fn" style="grid-row:${f+1};grid-column:1">${f}</div>`;
+  if([3,5,7,9].includes(f))h+=`<div class="inl" style="grid-row:${f+1};grid-column:4/6"><b></b></div>`;
+  if(f===12)h+=`<div class="inl d" style="grid-row:13;grid-column:3/7"><b></b><b></b></div>`;
+  for(const s of ORDER)h+=`<button class="c${f===0?' o':''}" style="grid-row:${f+1};grid-column:${ORDER.indexOf(s)+2}" data-s="${s}" data-f="${f}"><i style="width:${GA[s]}px"></i><span class="n"></span></button>`;
+}
+board.innerHTML=h;
+function sizeRows(){const cp=st.mode!=='map'&&innerWidth<860;board.classList.toggle('compact',cp);board.style.gridTemplateRows=cp?['34px',...Array.from({length:12},(_,i)=>Math.round(42-i)+'px')].join(' '):rows.join(' ')}
+addEventListener('resize',()=>sizeRows());
+const cells=[...board.querySelectorAll('.c')];
+
+$('strs').insertAdjacentHTML('beforeend',ORDER.map(s=>`<button class="chip" data-st="${s}" aria-pressed="false">${s}<small>${N[OPEN[s]%12]}</small></button>`).join(''));
+
+function allowed(s,f){if(st.lv==='open')return f===0;if(st.lv==='focus')return st.strings.has(s)&&f<=st.max;return s===+st.lv&&f<=st.max}
+function render(){
+  const quiz=st.mode!=='map',ear=st.mode==='ear',T=q&&q.type;
+  sizeRows();
+  $('tMap').setAttribute('aria-selected',!quiz);$('tQuiz').setAttribute('aria-selected',st.mode==='quiz');$('tEar').setAttribute('aria-selected',ear);
+  document.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',st.strings.has(+b.dataset.st)));
+  $('oNat').setAttribute('aria-pressed',st.nat);$('oRu').setAttribute('aria-pressed',st.ru);$('oSnd').setAttribute('aria-pressed',st.snd);
+  document.querySelectorAll('[data-qt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.qt===st.qt));
+  document.querySelectorAll('[data-lv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lv===st.lv));
+  document.querySelectorAll('[data-mx]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mx===st.max));
+  board.classList.toggle('ru',st.ru);board.classList.toggle('quiz',quiz);board.classList.toggle('find',quiz&&(T==='find'||T==='ear'||T==='ofind'));
+  $('qset').hidden=st.mode!=='quiz';$('eset').hidden=!ear;$('mxrow').hidden=!quiz||(ear&&st.lv==='open')||(st.mode==='quiz'&&st.qt==='open');stats.hidden=!quiz;
+  for(const c of cells){
+    const s=+c.dataset.s,f=+c.dataset.f,k=noteOf(s,f),key=s+'-'+f,n=c.firstChild.nextSibling;
+    const rv=quiz&&q&&q.rev[key];
+    n.textContent=rv==='tgt'?'?':nm(k);
+    n.className='n'+(isNat(k)?'':' sh');
+    const ts=quiz&&q&&((T==='find'&&s===q.s&&f<=st.max)||(T==='ear'&&allowed(s,f))||(T==='ofind'&&f===0));
+    c.className='c'+(f===0?' o':'')+(st.strings.has(s)||ear?'':' off')+(!quiz&&st.nat&&!isNat(k)?' hide':'')+(!quiz&&st.sel===k?' hi':'')+(rv?' '+rv:'')+(ts?' ts':'');
+    c.setAttribute('aria-label',`${s}-я струна, ${f?f+'-й лад':'открытая'}${quiz?'':', '+nm(k)}`);
+  }
+  pad.hidden=quiz&&(T==='find'||T==='ofind');
+  pad.classList.toggle('acts',ear);
+  if(ear){
+    const ref=st.lv==='open'?'Все струны подряд':st.lv==='focus'?'Открытая 6-я':`Открытая ${st.lv}-я`;
+    pad.innerHTML=`<button data-act="rep">▶ Ещё раз</button><button data-act="ref">${ref}</button>`;
+  }else{
+    const ks=[...Array(12).keys()].filter(k=>!st.nat||isNat(k));
+    pad.innerHTML=ks.map(k=>{let c=isNat(k)?'':'sh';if(!quiz&&st.sel===k)c+=' on';if(quiz&&q&&q.done&&T==='name'){if(k===q.note)c+=' ok';else if(k===q.pick)c+=' bad'}return`<button class="${c}" data-k="${k}">${nm(k)}</button>`}).join('');
+  }
+  const where=(s,f)=>`${s}-я струна, ${f?f+'-й лад':'открытая'}`;
+  if(!quiz)prompt.innerHTML=st.sel===null?'Нажми ноту на грифе или ниже — подсветятся все места, где она есть.':`<b>${nm(st.sel)}</b> — все места на грифе`;
+  else if(!q)prompt.textContent='Выбери хотя бы одну струну.';
+  else if(T==='ear')prompt.innerHTML=q.done?(q.ok?`Верно! 👍 Это <b>${nm(q.note)}</b>`:`Звучала <b>${nm(q.note)}</b> — ${where(q.s,q.f)}`):`🎧 Слушай и нажми, ${st.lv==='open'?'<b>какая открытая струна</b> звучит':st.lv==='focus'?'где это <b>на выделенных струнах</b>':`на каком ладу <b>${st.lv}-й струны</b>`}`;
+  else if(T==='ofind')prompt.innerHTML=q.done?(q.ok?'Верно! 👍':`<b>${nm(q.note)}</b> — на зелёном`):(q.hint||`Найди открытую струну <b>${nm(q.note)}</b>`);
+  else if(T==='name')prompt.innerHTML=q.done?(q.ok?'Верно! 👍':`Это <b>${nm(q.note)}</b>`):`Какая нота? <b>${where(q.s,q.f)}</b>`;
+  else prompt.innerHTML=q.done?(q.ok?'Верно! 👍':`<b>${nm(q.note)}</b> — на зелёном`):(q.hint||`Найди <b>${nm(q.note)}</b> на ${q.s}-й струне`);
+  stats.innerHTML=`<span>Верно <b>${sc.right}</b> из ${sc.total}</span><span>Серия <b>${sc.streak}</b></span><span>Рекорд <b>${sc.best}</b></span><button class="link" id="rst">Сбросить</button>`;
+}
+
+function next(){
+  clearTimeout(timer);
+  const cand=[];let wsum=0;
+  const ear=st.mode==='ear',op=!ear&&st.qt==='open',pre=ear?'e':op?'o':'';
+  for(const s of ORDER)for(let f=0;f<=12;f++){
+    if(op?f!==0:ear?!allowed(s,f):(!st.strings.has(s)||f>st.max))continue;
+    const k=noteOf(s,f);if(st.nat&&!isNat(k))continue;
+    if(q&&q.s===s&&q.f===f)continue;
+    const w=1+3*(sc.miss[pre+s+'-'+f]||0);cand.push([s,f,w]);wsum+=w;
+  }
+  if(!cand.length){q=null;render();return}
+  let r=Math.random()*wsum,p=cand[0];
+  for(const c of cand){r-=c[2];if(r<=0){p=c;break}}
+  const type=ear?'ear':op?'ofind':st.qt==='mix'?(Math.random()<.5?'name':'find'):st.qt;
+  q={type,s:p[0],f:p[1],note:noteOf(p[0],p[1]),rev:{},done:false};
+  if(type==='name')q.rev[p[0]+'-'+p[1]]='tgt';
+  render();
+  if(ear)timer=setTimeout(()=>play(OPEN[q.s]+q.f),350);
+}
+
+function answer(ok,tapF){
+  q.done=true;q.ok=ok;sc.total++;
+  const spots=[];for(let f=0;f<=st.max;f++)if(noteOf(q.s,f)===q.note)spots.push(f);
+  if(ok){sc.right++;sc.streak++;sc.best=Math.max(sc.best,sc.streak)}else sc.streak=0;
+  for(const f of(q.type==='name'?[q.f]:spots)){const k=q.s+'-'+f;sc.miss[k]=ok?Math.max(0,(sc.miss[k]||0)-1):(sc.miss[k]||0)+1;if(!sc.miss[k])delete sc.miss[k]}
+  if(q.type==='name')q.rev[q.s+'-'+q.f]=ok?'ok':'bad';
+  else{for(const f of spots)q.rev[q.s+'-'+f]='ok';if(!ok)q.rev[q.s+'-'+tapF]='bad'}
+  save();render();
+  timer=setTimeout(next,ok?800:1800);
+}
+
+function earAnswer(s,f){
+  const ok=OPEN[s]+f===OPEN[q.s]+q.f,k='e'+q.s+'-'+q.f;
+  q.done=true;q.ok=ok;sc.total++;
+  if(ok){sc.right++;sc.streak++;sc.best=Math.max(sc.best,sc.streak)}else sc.streak=0;
+  sc.miss[k]=ok?Math.max(0,(sc.miss[k]||0)-1):(sc.miss[k]||0)+1;if(!sc.miss[k])delete sc.miss[k];
+  q.rev[q.s+'-'+q.f]='ok';if(!ok)q.rev[s+'-'+f]='bad';
+  save();render();
+  if(!ok)setTimeout(()=>play(OPEN[q.s]+q.f),800);
+  timer=setTimeout(next,ok?1200:2600);
+}
+board.addEventListener('click',e=>{
+  const c=e.target.closest('.c');if(!c)return;
+  const s=+c.dataset.s,f=+c.dataset.f,k=noteOf(s,f);
+  if(st.mode==='map'){play(OPEN[s]+f);st.sel=st.sel===k?null:k;render();return}
+  if(st.mode==='ear'){if(!q||q.done||!allowed(s,f))return;play(OPEN[s]+f);earAnswer(s,f);return}
+  if(q&&q.type==='ofind'){if(q.done)return;if(f!==0){q.hint=`Нужна <b>открытая</b> струна — нажми над порожком`;render();return}
+    play(OPEN[s]);const ok=noteOf(s,0)===q.note,mk='o'+q.s+'-0';q.done=true;q.ok=ok;sc.total++;
+    if(ok){sc.right++;sc.streak++;sc.best=Math.max(sc.best,sc.streak)}else sc.streak=0;
+    sc.miss[mk]=ok?Math.max(0,(sc.miss[mk]||0)-1):(sc.miss[mk]||0)+1;if(!sc.miss[mk])delete sc.miss[mk];
+    for(const x of ORDER)if(noteOf(x,0)===q.note)q.rev[x+'-0']='ok';if(!ok)q.rev[s+'-0']='bad';
+    save();render();timer=setTimeout(next,ok?800:1800);return}
+  if(q&&q.type==='name'&&!(s===q.s&&f===q.f&&!q.done))play(OPEN[s]+f);
+  if(!q||q.done||q.type!=='find')return;
+  if(s!==q.s){q.hint=`Не та струна — ищи на <b>${q.s}-й</b> (${nm(q.note)})`;render();return}
+  if(f>st.max)return;
+  play(OPEN[s]+f);answer(k===q.note,f);
+});
+pad.addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]');
+  if(a&&q){if(a.dataset.act==='rep')play(OPEN[q.s]+q.f);else if(st.lv==='open')ORDER.forEach((s,i)=>setTimeout(()=>play(OPEN[s]),i*420));else play(st.lv==='focus'?OPEN[6]:OPEN[+st.lv]);return}
+  const b=e.target.closest('[data-k]');if(!b)return;const k=+b.dataset.k;
+  if(st.mode==='map'){play(48+k);st.sel=st.sel===k?null:k;render();return}
+  if(!q||q.done||q.type!=='name')return;
+  q.pick=k;play(OPEN[q.s]+q.f);answer(k===q.note);
+});
+$('tMap').onclick=()=>{st.mode='map';clearTimeout(timer);render()};
+function go(m){if(st.mode!==m){sc.right=sc.total=sc.streak=0;q=null}st.mode=m;next();if(innerWidth<860)try{board.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}
+$('tQuiz').onclick=()=>go('quiz');
+$('tEar').onclick=()=>{unlock();go('ear')};
+$('strs').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;const s=+b.dataset.st;st.strings.has(s)?st.strings.delete(s):st.strings.add(s);save();st.mode!=='map'?next():render()});
+$('oNat').onclick=()=>{st.nat=!st.nat;if(st.nat&&st.sel!==null&&!isNat(st.sel))st.sel=null;save();st.mode!=='map'?next():render()};
+$('oRu').onclick=()=>{st.ru=!st.ru;save();render();cheat()};
+$('oSnd').onclick=()=>{st.snd=!st.snd;save();render()};
+for(const id of['qset','eset','mxrow'])$(id).addEventListener('click',e=>{const t=e.target.closest('[data-qt],[data-mx],[data-lv]');if(!t)return;if(t.dataset.qt)st.qt=t.dataset.qt;if(t.dataset.mx)st.max=+t.dataset.mx;if(t.dataset.lv)st.lv=t.dataset.lv;save();next()});
+stats.addEventListener('click',e=>{if(e.target.id!=='rst')return;sc.right=sc.total=sc.streak=sc.best=0;sc.miss={};save();render()});
+
+function cheat(){
+  $('strip').innerHTML=[...Array(13).keys()].map(f=>{const k=(4+f)%12;return`<div class="${isNat(k)?'':'sh'}${k===5||k===0?' gap':''}">${nm(k)}<span>${f}</span></div>`}).join('');
+  const F=[0,3,5,7,8,10,12];
+  $('tbls').innerHTML=[6,5].map(s=>`<table><caption>${s}-я струна (${nm(OPEN[s]%12)})</caption><tr>${F.map(f=>`<th>${f?f+' лад':'откр.'}</th>`).join('')}</tr><tr>${F.map(f=>`<td>${nm(noteOf(s,f))}</td>`).join('')}</tr></table>`).join('');
+}
+cheat();render();
+}
+</script>
+</body>
+</html>

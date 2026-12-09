@@ -5,195 +5,506 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Дневник гитариста</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&family=PT+Serif&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#ffffff;--ink:#17181a;--mut:#62666d;--panel:#f6f7f8;--line:#e3e5e8;--acc:#0d7680;--grid:#eceef0}
-@media (prefers-color-scheme:dark){:root{--bg:#121314;--ink:#eceef0;--mut:#9aa0a6;--panel:#1b1c1e;--line:#2c2e31;--acc:#3fb3bd;--grid:#26282b}}
+/* VOICE: учебная программа-тренажёр, по делу, без украшательств
+   IDEA: чёрная гитара из дневника — лак, палисандр, перламутровые точки; гриф как шкала пути
+   PICTURE: гриф «1000 часов» в шапке, схемы упражнений на грифе, кольцо таймера
+   COLOUR+TYPE: чёрный лак, палисандр, кремовые ноты, коралловый акцент; Onest + Oswald для цифр
+   LAYOUT: шапка-статус с грифом, под ней план и напоминалки; вкладки снизу на телефоне */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0f);--ink:light-dark(#151414,#f2efe8);--mut:light-dark(#66625c,#a19d95);--card:light-dark(#f5f4f1,#19191b);--line:light-dark(#e2dfd8,#2c2c2f);--acc:#e5484d;--ok:#23955f;--cream:#f0e6cf;--lac:#0b0b0c}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif}
-.wrap{max-width:1040px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px);display:grid;gap:36px}
-h1{font:400 clamp(32px,5vw,44px)/1.1 "PT Serif",Georgia,serif;margin:0}
-.take{font-size:20px;line-height:1.35;margin:10px 0 0;max-width:60ch}
-.take b{font-weight:500}
-.sub{color:var(--mut);font-size:14px;margin:6px 0 0}
-.sub a{color:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip;padding-bottom:72px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+a{color:inherit}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-family:Oswald,Onest,sans-serif;font-weight:600;font-variant-numeric:tabular-nums}
+.mut{color:var(--mut)}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:max(4vw,16px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 22px;border-radius:10px;border:1px solid var(--acc);background:var(--acc);color:#fff;font-weight:700}
+.btn.ghost{background:none;border-color:var(--line);color:var(--ink);font-weight:500}
+.btn:disabled{opacity:.5;cursor:default}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2,.sec h2{font-size:20px;line-height:1.2;font-weight:700;margin-bottom:4px}
+.sec{padding-block:28px}
+.sec>.mut{margin-bottom:16px;max-width:68ch}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{background:var(--lac);color:#f2efe8}
+.top .wrap{display:flex;align-items:center;gap:20px;min-height:58px}
+.brand{font-weight:800;font-size:18px;margin-right:auto}
+.nav{position:fixed;z-index:20;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--lac);border-top:1px solid #2c2c2f;padding-bottom:env(safe-area-inset-bottom)}
+.nav a{display:grid;justify-items:center;gap:2px;padding:9px 2px 8px;color:#a19d95;text-decoration:none;font-size:13px;line-height:1.2}
+.nav a[aria-current]{color:#fff}
+.nav a[aria-current] .ic{stroke:var(--acc)}
+@media(min-width:760px){body{padding-bottom:0}.nav{position:static;display:flex;gap:2px;border:0;padding:0}.nav a{display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:8px;font-size:15px}.nav a[aria-current]{background:#232325}}
+
+.hero{background:linear-gradient(172deg,#1c1c1e,#0b0b0c 70%);color:#f2efe8;padding:clamp(22px,4vw,44px) 0 clamp(20px,3vw,32px)}
+.hero h1{font-size:clamp(30px,5vw,46px);line-height:1.06;font-weight:800;text-wrap:balance;max-width:22ch}
+.hero .sub{color:#b9b4aa;margin:10px 0 18px;max-width:52ch}
+.hero-cta{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:22px}
+.hero .btn.ghost{color:#f2efe8;border-color:#3a3a3d}
+.pend{color:var(--cream);font-size:15px;background:none;border:0;text-decoration:underline;min-height:44px;padding:0}
+.neck{min-height:150px}
+.neck svg{display:block}
+.neck text{font:13px Onest,sans-serif;fill:#a19d95}
+.neck .me{fill:#fff;font:600 17px Oswald,sans-serif}
+
+.cols{display:grid;gap:16px;padding-block:24px}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:start}}
+.plan{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.plan label{display:grid;grid-template-columns:22px 56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 8px;border-radius:10px;border:1px solid transparent;cursor:pointer;min-height:48px}
+.plan label:has(input:checked){background:var(--bg);border-color:var(--line)}
+.plan input{width:20px;height:20px;accent-color:var(--acc);margin:0}
+.plan .mini{width:56px}
+.plan b{font-weight:500}
+.plan label:not(:has(input:checked)) b{color:var(--mut)}
+.tag{font-size:13px;color:var(--acc);font-weight:500;white-space:nowrap}
+.tag.wk{color:var(--mut);font-weight:400}
+.setrow{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:14px;font-size:14px;color:var(--mut)}
+.setrow select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:40px;color:var(--ink)}
+.rem{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.rem li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.rem li:first-child{border:0}
+.rem label{display:contents;cursor:pointer}
+.rem input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok);margin:2px 0 0}
+.rem small{display:block;color:var(--mut);font-size:14px}
+.rem .warn{color:var(--acc)}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar span{display:block;height:100%;background:var(--acc);border-radius:3px}
+.cal{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.cal input{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:44px}
+.cal .btn{min-height:44px;padding:8px 14px}
+
+.exgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.excard{display:grid;gap:8px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;color:inherit}
+.excard:hover{border-color:var(--acc)}
+.excard .hd{display:flex;gap:8px;align-items:baseline}
+.excard .hd .num{font-size:20px;color:var(--mut)}
+.excard h3{font-size:16px;line-height:1.25;font-weight:700}
+.excard p{font-size:14px;color:var(--mut)}
+.excard .ft{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut)}
+.diag svg{display:block;width:100%;height:auto;border-radius:8px}
+
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;min-width:0}
-.lab{color:var(--mut);font-size:13px}
-.big{font:400 36px/1.1 "PT Serif",Georgia,serif;font-variant-numeric:tabular-nums;margin:6px 0;white-space:nowrap}
-.big small{font:400 15px Onest,sans-serif;color:var(--mut);margin-left:4px}
-.note{color:var(--mut);font-size:13px;margin:0}
-.bar{height:6px;border-radius:3px;background:var(--grid);overflow:hidden;margin:10px 0 8px}
-.bar span{display:block;height:100%;background:var(--acc);border-radius:3px;width:0}
-h2{font-size:20px;font-weight:500;margin:0 0 4px}
-section>.note{margin-bottom:14px}
+.lab{color:var(--mut);font-size:14px}
+.big{font-size:38px;line-height:1.1;margin:4px 0;white-space:nowrap}
+.big small{font:400 15px Onest,sans-serif;color:var(--mut);margin-left:5px}
+.note{color:var(--mut);font-size:14px}
 .chart{position:relative;min-height:260px}
 .chart svg{display:block;overflow:visible}
-.chart text{font-size:12px;fill:var(--mut);font-family:Onest,sans-serif}
+.chart text{font:13px Onest,sans-serif;fill:var(--mut)}
 .chart .val{fill:var(--ink)}
-.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:6px;padding:6px 10px;font-size:13px;white-space:nowrap}
-.ex{list-style:none;margin:0;padding:0;display:grid;gap:7px}
-.ex li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 3.5em;gap:10px;align-items:center}
-.ex .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ex .n i{font-style:normal;color:var(--mut);display:inline-block;width:1.7em;font-variant-numeric:tabular-nums}
-.ex .off{color:var(--mut)}
-.ex .b{height:8px;border-radius:4px;background:var(--grid);overflow:hidden}
-.ex .b span{display:block;height:100%;background:var(--acc);border-radius:4px}
-.ex .v{text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
-@media (max-width:600px){.ex li{grid-template-columns:minmax(0,1fr) 28% 2em}.ex .n{white-space:normal;line-height:1.3}}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
-.cols h3{font-size:16px;font-weight:500;margin:0 0 8px}
-.cols ol,.cols ul{margin:0;padding-left:1.2em;display:grid;gap:6px}
-.cols p{margin:0 0 8px}
-.err{border:1px solid var(--line);border-radius:8px;padding:14px 16px;color:var(--ink)}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.14);border-radius:8px;padding:6px 10px;font-size:14px;white-space:nowrap}
+.bars{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.bars li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 3.2em;gap:10px;align-items:center}
+.bars .b{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bars .b span{display:block;height:100%;background:var(--acc);border-radius:4px}
+.bars .v{text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
+@media(max-width:600px){.bars li{grid-template-columns:minmax(0,1fr) 26% 2.2em}}
+.cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.cols3 ol,.cols3 ul{margin:8px 0 0;padding-left:1.2em;display:grid;gap:6px}
+.motto{font-size:clamp(22px,3.4vw,30px);line-height:1.2;font-weight:800;max-width:26ch;margin-bottom:6px;text-wrap:balance}
+.motto+.mut{margin-bottom:22px}
+.err{border:1px solid var(--acc);border-radius:10px;padding:12px 14px;margin-top:16px}
+.frame{width:100%;border:0;display:block;min-height:900px}
 details summary{cursor:pointer;color:var(--mut)}
-.log{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;display:grid;gap:14px}
-.log-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
-.fld{display:grid;gap:4px;font-size:13px;color:var(--mut)}
-.fld select,.fld input,.exin input{font:16px Onest,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px;width:100%}
-.fld select:focus,.fld input:focus,.exin input:focus,.btn:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-.exin{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:6px 20px;margin:0;padding:0;border:0}
-.exin legend{font-size:13px;color:var(--mut);margin-bottom:6px;padding:0}
-.exin label{display:grid;grid-template-columns:minmax(0,1fr) 5.5em;align-items:center;gap:10px}
-.exin label span{overflow:hidden;text-overflow:ellipsis}
-.exin label.off span{color:var(--mut)}
-.exin input{min-height:40px;padding:6px 8px;text-align:right}
-.log-foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.btn{font:500 16px Onest,sans-serif;background:var(--acc);color:#fff;border:0;border-radius:6px;padding:11px 22px;min-height:44px;cursor:pointer}
-.btn:disabled{opacity:.5;cursor:default}
-.msg{font-size:14px;color:var(--mut)}
-.msg.bad{color:#c0392b}
-.lnk{background:none;border:0;color:var(--mut);text-decoration:underline;font:14px Onest,sans-serif;cursor:pointer;padding:8px 0}
-details p{color:var(--mut);font-size:14px;max-width:68ch}
-.empty{color:var(--mut);margin:0;padding:12px 0}
+details p{color:var(--mut);font-size:14px;max-width:68ch;margin-top:8px}
+
+.pl{width:min(980px,100vw);max-width:100vw;max-height:100dvh;margin:auto;border:0;border-radius:16px;padding:0;background:var(--bg);color:var(--ink)}
+.pl::backdrop{background:rgba(0,0,0,.6)}
+@media(max-width:700px){.pl{border-radius:0;height:100dvh;margin:0}}
+.pl-in{padding:16px clamp(16px,3vw,28px) 24px}
+.pl-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.x{background:none;border:0;width:44px;height:44px;display:grid;place-items:center;border-radius:10px}
+.pl h2{font-size:clamp(24px,4vw,32px);line-height:1.1;font-weight:800}
+.pl-grid{display:grid;gap:18px;margin-top:14px;grid-template-areas:"a" "c" "b"}
+.pa{grid-area:a}.pb{grid-area:b}.ctl{grid-area:c}
+@media(min-width:760px){.pl-grid{grid-template-columns:minmax(0,6fr) minmax(0,4fr);grid-template-areas:"a c" "b c";align-items:start}}
+.step{min-height:1.5em;margin-top:8px;font-weight:500}
+.tips{margin:0;padding-left:1.2em;display:grid;gap:5px;font-size:15px}
+.watch{margin-top:10px;font-size:15px}
+.watch b{color:var(--acc)}
+.q{margin-top:8px;font-size:14px;color:var(--mut)}
+.ctl{display:grid;gap:14px;justify-items:center}
+.ring{position:relative;width:min(220px,58vw)}
+.ring svg{display:block;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:8}
+.ring .rg{stroke:var(--line)}
+.ring .rf{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.ring.rest .rf{stroke:var(--ok)}
+.ring-in{position:absolute;inset:0;display:grid;place-content:center;justify-items:center}
+.ring-in .num{font-size:50px;line-height:1}
+.bpm{display:flex;align-items:center;gap:12px}
+.bpm button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:22px}
+.bpm .num{font-size:34px;line-height:1}
+.bpm small{display:block;color:var(--mut);font-size:13px;text-align:center}
+.pulse{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.pulse.on{background:var(--acc)}
+.tg{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center}
+.tg label{display:flex;gap:8px;align-items:center;min-height:40px;cursor:pointer}
+.tg input{width:20px;height:20px;accent-color:var(--acc)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ctl .acts{justify-content:center}
+.dlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:6px 22px;margin:14px 0}
+.dlist label{display:grid;grid-template-columns:minmax(0,1fr) 5em;gap:10px;align-items:center}
+.dlist small{color:var(--mut);display:block;font-size:13px}
+.fld{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.fld select,.fld input,.dlist input{font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;width:100%}
+.dlist input{text-align:right}
+.row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-bottom:10px}
+.msg{font-size:15px}
+.msg.bad{color:var(--acc)}
+.after{margin:16px 0 0;padding:14px 14px 14px 2.2em;border:1px solid var(--line);border-radius:10px;display:grid;gap:6px}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>Дневник гитариста</h1>
-    <p class="take" id="take">Загружаю дневник…</p>
-    <p class="sub">Первый этап курса: <span class="k-goal"></span> часов с гитарой. Данные берутся из <a id="sheet-link" href="#">Google-таблицы</a> при каждом открытии страницы<span id="stamp"></span>.</p>
-  </header>
+<svg hidden>
+  <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></symbol>
+  <symbol id="i-pick" viewBox="0 0 24 24"><path d="M12 3c5 0 8 2 8 5 0 5-5 11-8 13C9 19 4 13 4 8c0-3 3-5 8-5z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M6 16l4-5 3 3 5-8"/></symbol>
+  <symbol id="i-neck" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M8 6v12M13 6v12M17.5 6v12M3 10h18M3 14h18"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h9a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4zM5 16a4 4 0 0 1 4-4h9"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-str" viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/><circle cx="16" cy="10" r="1.6"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></symbol>
+  <symbol id="i-cloth" viewBox="0 0 24 24"><path d="M5 5h14v10l-5 5H5zM14 20v-5h5"/></symbol>
+</svg>
 
-  <div class="err" id="err" hidden></div>
+<header class="top"><div class="wrap">
+  <div class="brand">Дневник гитариста</div>
+  <nav class="nav" aria-label="Разделы">
+    <a href="#today"><svg class="ic"><use href="#i-play"/></svg>Сегодня</a>
+    <a href="#technique"><svg class="ic"><use href="#i-pick"/></svg>Техника</a>
+    <a href="#progress"><svg class="ic"><use href="#i-chart"/></svg>Прогресс</a>
+    <a href="#fretboard"><svg class="ic"><use href="#i-neck"/></svg>Гриф</a>
+    <a href="#course"><svg class="ic"><use href="#i-book"/></svg>Курс</a>
+  </nav>
+</div></header>
 
-  <section class="kpis" aria-label="Итоги">
-    <div class="card">
-      <div class="lab">Часов с гитарой</div>
-      <div class="big"><span id="k-hours">—</span><small>из <span class="k-goal"></span></small></div>
-      <div class="bar"><span id="k-bar"></span></div>
-      <p class="note">Пройдено <span id="k-pct">—</span>%</p>
+<main>
+<section id="today" class="view">
+  <div class="hero"><div class="wrap">
+    <h1 id="h-title">Сегодня: занятие по плану</h1>
+    <p class="sub" id="h-sub">Первый этап курса — 1000 часов с гитарой.</p>
+    <div class="hero-cta">
+      <button class="btn" id="go"><svg class="ic"><use href="#i-play"/></svg>Начать занятие</button>
+      <button class="btn ghost" id="manual">Записать вручную</button>
+      <button class="pend" id="pend" hidden></button>
     </div>
-    <div class="card">
-      <div class="lab">Лучший темп</div>
-      <div class="big"><span id="k-best">—</span><small>BPM</small></div>
-      <p class="note">Первая запись — <span id="k-first">—</span> BPM</p>
-    </div>
-    <div class="card">
-      <div class="lab">Дней с записанными минутами</div>
-      <div class="big"><span id="k-days">—</span></div>
-      <p class="note">При <span class="k-daily"></span> мин в день до цели ещё <span id="k-left">—</span> дн.</p>
-    </div>
-    <div class="card">
-      <div class="lab">До замены струн</div>
-      <div class="big"><span id="k-str">—</span><small>ч</small></div>
-      <p class="note">Меняем каждые <span class="k-strh"></span> ч игры</p>
-    </div>
-  </section>
-
-  <section id="log-sec">
-    <h2>Записать занятие</h2>
-    <p class="note">Числа сразу попадут в таблицу — в столбец выбранного дня. Пустое поле не меняет ячейку, 0 очищает её.</p>
-    <form class="log" id="log" autocomplete="off">
-      <div class="log-top">
-        <label class="fld">Таблица и день<select id="f-day"></select></label>
-        <label class="fld">Темп, BPM<input id="f-bpm" type="number" inputmode="numeric" min="0" max="400" placeholder="—"></label>
-        <label class="fld" id="pin-wrap">PIN<input id="f-pin" type="password" inputmode="numeric" autocomplete="off"></label>
-        <label class="fld" id="url-wrap" hidden>Адрес скрипта таблицы<input id="f-url" type="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
+    <div class="neck" id="neck" role="img" aria-label="Путь к 1000 часам"></div>
+  </div></div>
+  <div class="wrap">
+    <div class="err" id="err" hidden></div>
+    <div class="cols">
+      <div class="card" id="plan-card">
+        <h2>План на сегодня</h2>
+        <p class="mut">Отметь упражнения, которые играешь. Первая неделя — первые пять, упор на «Змейку».</p>
+        <ul class="plan" id="plan"></ul>
+        <div class="setrow">
+          <label>Работа <select id="set-work"><option>5</option><option>8</option><option>10</option><option>15</option></select> мин</label>
+          <label>Отдых <select id="set-rest"><option>0</option><option>1</option><option>2</option><option>3</option></select> мин</label>
+          <span id="plan-total"></span>
+        </div>
       </div>
-      <fieldset class="exin" id="f-ex"><legend>Минуты по упражнениям</legend></fieldset>
-      <div class="log-foot">
-        <button class="btn" id="f-save" type="submit">Сохранить</button>
-        <span class="msg" id="f-msg" role="status"></span>
-        <button class="lnk" id="f-forget" type="button" hidden>Сменить PIN</button>
+      <div class="card" id="rem-card">
+        <h2>Перед занятием</h2>
+        <ul class="rem">
+          <li><label><input type="checkbox" data-chk="hands"><span>Руки вымыты с мылом<small>Чистые руки — струны живут дольше</small></span></label></li>
+          <li><label><input type="checkbox" data-chk="tune"><span>Гитара настроена<small>Плывёт строй — пора менять струны</small></span></label></li>
+          <li><label><input type="checkbox" data-chk="mood"><span>Есть настроение заниматься<small>Совсем на нуле — гитара остаётся в кейсе</small></span></label></li>
+          <li><svg class="ic"><use href="#i-str"/></svg><div>До замены струн <b id="r-str">—</b> ч<small id="r-str-note">Меняем каждые 40 часов игры</small><div class="bar"><span id="r-str-bar"></span></div></div></li>
+          <li><svg class="ic"><use href="#i-cloth"/></svg><div>После занятия<small>Щётка по струнам и тряпочка, слегка смазанная WD-40</small></div></li>
+          <li><svg class="ic"><use href="#i-bell"/></svg><div>Ежедневное напоминание<small>Событие в календарь телефона, каждый день в выбранное время</small>
+            <div class="cal"><input type="time" id="cal-time" value="20:00" aria-label="Время напоминания"><button class="btn ghost" id="cal-go">Добавить в календарь</button></div></div></li>
+        </ul>
       </div>
-    </form>
-  </section>
+    </div>
+  </div>
+</section>
 
-  <section>
-    <h2>Темп растёт: каждая точка — запись в строке BPM</h2>
-    <p class="note">Подписи снизу — число месяца. Месяц в таблице не указан, поэтому таблицы разделены пунктиром: между ними мог пройти любой срок.</p>
+<section id="technique" class="view" hidden><div class="wrap sec">
+  <h2>15 упражнений разминки</h2>
+  <p class="mut">Нажми на карточку — откроется схема на грифе, метроном и таймер. Схемы — типовые варианты; если преподаватель показывал иначе, играй как он.</p>
+  <div class="exgrid" id="exgrid"></div>
+</div></section>
+
+<section id="progress" class="view" hidden><div class="wrap">
+  <div class="sec">
+    <h2 id="p-head">Прогресс</h2>
+    <p class="mut">Данные из <a id="sheet-link" href="#">Google-таблицы</a>, лист «Табличка»<span id="stamp"></span>.</p>
+    <div class="kpis">
+      <div class="card"><div class="lab">Часов с гитарой</div><div class="big num"><span id="k-hours">—</span><small>из 1000</small></div><div class="bar"><span id="k-bar"></span></div><p class="note">Пройдено <span id="k-pct">—</span>%</p></div>
+      <div class="card"><div class="lab">Лучший темп</div><div class="big num"><span id="k-best">—</span><small>BPM</small></div><p class="note">Первая запись — <span id="k-first">—</span> BPM</p></div>
+      <div class="card"><div class="lab">Дней с записанными минутами</div><div class="big num"><span id="k-days">—</span></div><p class="note">При 100 мин в день до цели ещё <span id="k-left">—</span> дн.</p></div>
+      <div class="card"><div class="lab">До замены струн</div><div class="big num"><span id="k-str">—</span><small>ч</small></div><p class="note">Меняем каждые 40 ч игры</p></div>
+    </div>
+  </div>
+  <div class="sec">
+    <h2>Темп: каждая точка — запись в строке BPM</h2>
+    <p class="mut">Подписи снизу — число месяца. Месяц в таблице не указан, поэтому таблицы разделены пунктиром.</p>
     <div class="chart" id="tempo"></div>
-  </section>
-
-  <section>
+  </div>
+  <div class="sec">
     <h2>Минуты по упражнениям</h2>
-    <p class="note" id="ex-note">Сумма минут по всем таблицам. Первые пять — задание первой недели, упор на третье.</p>
-    <ul class="ex" id="ex"></ul>
-  </section>
+    <p class="mut" id="ex-note">Сумма минут по всем таблицам.</p>
+    <ul class="bars" id="bars"></ul>
+  </div>
+</div></section>
 
-  <section class="cols">
-    <div class="card">
-      <h3>Как устроено занятие</h3>
-      <p><span class="k-daily"></span> минут = 10 упражнений по 10 минут: 8 работаешь, 2 отдыхаешь.</p>
-      <ol>
-        <li>Первая неделя — упражнения 1–5. Старт 50 BPM, каждый день +2 BPM.</li>
-        <li>В свободные ячейки записываешь минуты на каждое упражнение.</li>
-        <li>Больше внимания упражнению 3 — «Змейка / легато».</li>
-        <li>Держишь заданный темп, без импровизации, следишь за постановкой руки и чистотой нот.</li>
-      </ol>
-    </div>
-    <div class="card">
-      <h3>Правила</h3>
-      <ol>
-        <li>Скорость интересна в последнюю очередь.</li>
-        <li>Главное — качество на низкой скорости.</li>
-        <li>Лень — первый враг.</li>
-        <li>Перед занятием мыть руки с мылом.</li>
-        <li>Спиртное и гитара несовместимы.</li>
-        <li>Гитару не ставить у батареи и не прислонять к стене.</li>
-      </ol>
-    </div>
-    <div class="card">
-      <h3>Оснащение</h3>
-      <ul>
-        <li>Гитара — к мастеру на доводку: лёгкость игры и строй.</li>
-        <li>Струны Ernie Ball 9–42, замена каждые <span class="k-strh"></span> ч или когда плывёт строй.</li>
-        <li>Медиаторы: Chicken Picks Light 2,2 мм, запасной Dunlop 2 мм, для акустики Tortex 0,73 мм.</li>
-        <li>Уход: щётка для струн, 2 мягкие тряпочки, полироль, лимонное масло.</li>
-        <li>SSD на 2–4 ТБ под библиотеки, Cubase, Neural, Tone3000, Superior Drummer.</li>
-        <li>Интерфейс: 44,1 кГц / 24 бит, буфер 256, при задержке 128.</li>
-      </ul>
-    </div>
-  </section>
+<section id="fretboard" class="view" hidden>
+  <iframe class="frame" id="frame" title="Тренажёр нот на грифе"></iframe>
+</section>
 
-  <details>
-    <summary>Откуда цифры</summary>
-    <p>Минуты — сумма заполненных ячеек упражнений в каждой таблице листа «Табличка», темп — строка BPM (знак «/» перед числом не учитывается). Если одна и та же пара «число — темп» скопирована в следующую таблицу, она считается один раз. Часы = минуты ÷ 60. Цель, минуты в день и срок замены струн взяты из курса.</p>
-  </details>
-</div>
+<section id="course" class="view" hidden><div class="wrap sec">
+  <p class="motto">«Спешка нужна при беге от копов. Нам важно качество!»</p>
+  <p class="mut">Девиз первого этапа курса</p>
+  <div class="cols3">
+    <div class="card"><h2>Как устроено занятие</h2>
+      <ol><li>100 минут = 10 упражнений по 10 минут: 8 работаешь, 2 отдыхаешь.</li><li>Первая неделя — упражнения 1–5. Старт 50 BPM, каждый день +2 BPM.</li><li>Минуты на каждое упражнение записываются в дневник.</li><li>Держишь заданный темп, без импровизации, следишь за постановкой руки и чистотой нот.</li></ol></div>
+    <div class="card"><h2>Правила</h2>
+      <ol><li>Скорость интересна в последнюю очередь.</li><li>Главное — качество на низкой скорости.</li><li>Лень — первый враг.</li><li>Перед занятием мыть руки с мылом.</li><li>Спиртное и гитара несовместимы.</li><li>Гитару не ставить у батареи и не прислонять к стене.</li></ol></div>
+    <div class="card"><h2>Оснащение</h2>
+      <ul><li>Гитара — к мастеру на доводку: лёгкость игры и строй.</li><li>Струны Ernie Ball 9–42, замена каждые 40 ч или когда плывёт строй.</li><li>Медиаторы: Chicken Picks Light 2,2 мм, запасной Dunlop 2 мм, для акустики Tortex 0,73 мм.</li><li>Уход: щётка для струн, 2 мягкие тряпочки, полироль, лимонное масло.</li><li>SSD на 2–4 ТБ под библиотеки, Cubase, Neural, Tone3000, Superior Drummer.</li><li>Интерфейс: 44,1 кГц / 24 бит, буфер 256, при задержке 128.</li></ul></div>
+  </div>
+  <details style="margin-top:20px"><summary>Откуда цифры</summary>
+    <p>Минуты — сумма заполненных ячеек упражнений в каждой таблице листа «Табличка», темп — строка BPM (знак «/» перед числом не учитывается). Если пара «число — темп» скопирована в следующую таблицу, она считается один раз. Часы = минуты ÷ 60. Таймер занятия считает только время работы, без отдыха и пауз, и округляет до минут.</p></details>
+</div></section>
+</main>
+
+<dialog class="pl" id="pl" aria-labelledby="p-name"><div class="pl-in">
+  <div class="pl-head"><span class="mut" id="p-count"></span><button class="x" id="p-x" aria-label="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div id="p-live">
+    <h2 id="p-name"></h2>
+    <p class="mut" id="p-goal"></p>
+    <div class="pl-grid">
+      <div class="pa">
+        <div class="diag" id="p-diag"></div>
+        <p class="step" id="p-step"></p>
+      </div>
+      <div class="pb">
+        <ul class="tips" id="p-tips"></ul>
+        <p class="watch" id="p-watch"></p>
+        <p class="q" id="p-q"></p>
+      </div>
+      <div class="ctl">
+        <div class="ring" id="p-ringbox"><svg viewBox="0 0 120 120"><circle class="rg" cx="60" cy="60" r="54"/><circle class="rf" id="p-ring" cx="60" cy="60" r="54" stroke-dasharray="339.3" stroke-dashoffset="0"/></svg>
+          <div class="ring-in"><span class="mut" id="p-phase">Работа</span><span class="num" id="p-time">8:00</span></div></div>
+        <div class="bpm"><button id="b-dn" aria-label="Медленнее">−</button><div><span class="num" id="p-bpm">60</span><small>BPM</small></div><button id="b-up" aria-label="Быстрее">+</button><i class="pulse" id="p-pulse"></i></div>
+        <div class="tg"><label><input type="checkbox" id="o-click" checked>Метроном</label><label><input type="checkbox" id="o-notes" checked>Звук нот</label></div>
+        <div class="acts"><button class="btn" id="p-go">Старт</button><button class="btn ghost" id="p-next">Дальше</button><button class="btn ghost" id="p-fin">Закончить</button></div>
+      </div>
+    </div>
+  </div>
+  <div id="p-done" hidden>
+    <h2 id="d-title">Занятие окончено</h2>
+    <p class="mut" id="d-sum"></p>
+    <form id="d-form" autocomplete="off">
+      <div class="dlist" id="d-list"></div>
+      <div class="row3">
+        <label class="fld">День в таблице<select id="d-day"></select></label>
+        <label class="fld">Темп, BPM<input id="d-bpm" type="number" inputmode="numeric" min="0" max="400"></label>
+        <label class="fld" id="d-pinw">PIN<input id="d-pin" type="password" inputmode="numeric" autocomplete="off"></label>
+      </div>
+      <p class="note" id="d-hint"></p>
+      <div class="acts" style="margin-top:12px"><button class="btn" id="d-save" type="submit">Сохранить в дневник</button><button class="btn ghost" id="d-drop" type="button">Не сохранять</button><span class="msg" id="d-msg" role="status"></span></div>
+    </form>
+    <ul class="after" id="d-after" hidden><li>Протри струны щёткой и тряпочкой с WD-40.</li><li>Убери гитару в кейс — не к батарее и не к стене.</li><li id="d-after-str"></li></ul>
+  </div>
+</div></dialog>
 
 <script>
 {
-const SHEET_ID = '1qSNBS_hpPqTYrvfVDCcELFvq_escSsL9Ed9kxkhP0kY';
-const GID = '209819610';
+const SHEET_ID = '1qSNBS_hpPqTYrvfVDCcELFvq_escSsL9Ed9kxkhP0kY', GID = '209819610';
+const WRITE_URL = 'https://script.google.com/macros/s/AKfycbxTTqwYTv2oQuGaqJqUYbaYo_OJS_-bJwNN--C9u3UgfeCrWxIxBhnzq4lMIS8o2tTR/exec';
 const G = {goal: 1000, daily: 100, str: 40};
+const QS = new URLSearchParams(location.search), FAST = QS.has('fast');
 const $ = (id) => document.getElementById(id);
 const fmt = (x) => x == null ? '—' : String(x).replace('.', ',');
-const setAll = (cls, v) => document.querySelectorAll('.' + cls).forEach((e) => { e.textContent = v; });
-setAll('k-goal', G.goal); setAll('k-daily', G.daily); setAll('k-strh', G.str);
-$('sheet-link').href = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${GID}`;
+const store = {
+  get(k) { try { return localStorage.getItem('gd-' + k) || ''; } catch (e) { return ''; } },
+  set(k, v) { try { v ? localStorage.setItem('gd-' + k, v) : localStorage.removeItem('gd-' + k); } catch (e) {} }
+};
+const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? b : c;
 
+/* ---------- упражнения ---------- */
+const run = (s, fs, tag) => fs.map((f) => [s, f, tag]);
+const S61 = [6, 5, 4, 3, 2, 1], S16 = [1, 2, 3, 4, 5, 6];
+const EX = [
+  {t: 'Хроматика на 6 струнах', k: 'легато', g: 'Независимость пальцев и синхронность двух рук.',
+    tips: ['Пальцы 1–2–3–4 на ладах 1–2–3–4: четыре ноты на струне, от 6-й к 1-й и обратно.', 'Прижатый палец не снимай, пока не прозвучала следующая нота.', 'Легато: первую ноту на струне бери медиатором, остальные — ударом пальца.'],
+    w: 'Пальцы улетают высоко от грифа. Держи их в сантиметре над струнами.',
+    seq: S61.flatMap((s) => run(s, [1, 2, 3, 4])).concat(S16.flatMap((s) => run(s, [4, 3, 2, 1]))), fing: 1},
+  {t: 'Хроматика на одной струне', k: 'легато', g: 'Смена позиции без потери ровности.',
+    tips: ['Четыре ноты подряд, затем вся кисть сдвигается на один лад вверх.', 'Сдвигай руку целиком, а не тянись пальцами.', 'Большой палец скользит по грифу вместе с кистью.'],
+    w: 'Рывок при смене позиции. Последняя нота должна длиться столько же, сколько остальные.',
+    seq: [1, 2, 3, 4, 5].flatMap((p) => run(6, [p, p + 1, p + 2, p + 3]))},
+  {t: 'Змейка', k: 'легато', g: 'Переход со струны на струну в обе стороны.',
+    tips: ['Вверх по ладам на одной струне, вниз по ладам на следующей — путь извивается змейкой.', 'Переход на соседнюю струну готовь заранее: палец уже над ней.', 'Играй так медленно, чтобы каждая нота звучала чисто.'],
+    w: 'Нота на переходе глохнет: палец снят раньше времени.',
+    q: 'Вариант «змейки» у преподавателя может отличаться — сверь рисунок с ним.',
+    seq: S61.flatMap((s, i) => run(s, i % 2 ? [4, 3, 2, 1] : [1, 2, 3, 4])), fing: 1},
+  {t: 'Треугольник и квадратик', k: '', g: 'Координация на двух соседних струнах.',
+    tips: ['«Квадрат»: две ноты на одной струне, две на соседней, обход по кругу.', 'После каждого круга фигура переезжает на следующую пару струн.', 'Медиатор идёт переменным штрихом: вниз-вверх.'],
+    w: 'Соседняя струна звенит. Глуши её подушечкой прижимающего пальца.',
+    q: 'Здесь показан «квадрат». «Треугольник» и точную аппликатуру сверь с преподавателем.',
+    seq: [[6, 5], [5, 4], [4, 3], [3, 2], [2, 1]].flatMap(([a, b]) => [[a, 1], [a, 2], [b, 2], [b, 1]]), fing: 1},
+  {t: 'Hammer-on', k: '', g: 'Сила и точность удара пальцем по струне.',
+    tips: ['Первая нота — медиатором, вторая — ударом пальца, без медиатора.', 'Бей кончиком пальца, вплотную к ладовой пластине.', 'Обе ноты должны быть одной громкости.'],
+    w: 'Вторая нота тише первой. Удар должен быть резким, как молоточек.',
+    seq: [[3, 5], [3, 6, 'h'], [3, 5], [3, 7, 'h'], [3, 5], [3, 8, 'h']]},
+  {t: 'Pull-off', k: '', g: 'Сдёргивание: палец сам извлекает звук.',
+    tips: ['Заранее прижми обе ноты. Верхнюю сыграй медиатором.', 'Сдёрни палец чуть вниз, зацепив струну, — как щипок.', 'Нижний палец стоит крепко, иначе нота уплывёт.'],
+    w: 'Палец просто поднимается вверх, и ноты нет. Нужен именно щипок вбок.',
+    seq: [[3, 6], [3, 5, 'p'], [3, 7], [3, 5, 'p'], [3, 8], [3, 5, 'p']]},
+  {t: 'Подтяжки на ½ тона', k: '', g: 'Точная интонация: дотянуть ровно до соседнего лада.', per: 2,
+    tips: ['Сначала послушай целевую ноту (лад выше), потом дотяни до неё подтяжкой.', 'Тянет вращение кисти, а не один палец. Свободные пальцы помогают.', 'Большой палец обхватывает гриф сверху — это опора.'],
+    w: 'Недотянутая нота звучит фальшиво. Сверяй каждую подтяжку с целевой.',
+    seq: [[3, 8, 'ref'], [3, 7, 'b1'], [3, 8, 'ref'], [3, 7, 'b1']]},
+  {t: 'Подтяжки на тон', k: '', g: 'Полная подтяжка: звук на два лада выше.', per: 2,
+    tips: ['Целевая нота — через лад. Послушай её и дотяни.', 'Тяни тремя пальцами: безымянный на ноте, средний и указательный за ним.', 'Дотянул — задержи, потом так же плавно верни.'],
+    w: 'Соседние струны цепляются и шумят. Глуши их указательным пальцем.',
+    seq: [[3, 9, 'ref'], [3, 7, 'b2'], [3, 9, 'ref'], [3, 7, 'b2']]},
+  {t: 'Вибрато', k: '', g: 'Живой, поющий звук длинной ноты.', per: 4,
+    tips: ['Маленькие ровные подтяжки и возвраты, в ритме метронома.', 'Движение идёт от кисти, как поворот дверной ручки.', 'Начни с медленного и широкого, ускоряй потом.'],
+    w: 'Неровное «дрожание». Вибрато должно попадать в доли.',
+    seq: [[3, 7, 'v'], [2, 8, 'v'], [3, 9, 'v'], [2, 10, 'v']]},
+  {t: 'Slide', k: 'слайд', g: 'Плавный переезд на другую ноту по струне.', per: 2,
+    tips: ['Сыграй ноту и, не ослабляя нажим, проскользи к следующей.', 'Смотри на лад, куда едешь, а не откуда.', 'В конце не дави сильнее — просто остановись.'],
+    w: 'Перелёт или недолёт. Сначала медленно, с остановкой точно у ладовой пластины.',
+    seq: [[3, 5, 'sl', 2], [3, 7, 'sl', 2], [3, 9, 'sl', -2], [3, 7, 'sl', -2]]},
+  {t: 'Флажолеты', k: '', g: 'Лёгкое касание и точное место на струне.', per: 2,
+    tips: ['Палец слегка касается струны точно над ладовой пластиной и не прижимает её.', 'Ударь медиатором и сразу убери палец — флажолет зазвенит.', 'Проще всего на 12-м ладу, затем на 7-м и 5-м.'],
+    w: 'Глухой щелчок вместо звона. Палец не над пластиной или убран слишком поздно.',
+    seq: S61.map((s) => [s, 12, 'hm']).concat(S16.map((s) => [s, 7, 'hm']))},
+  {t: 'Подцепы средним пальцем', k: '', g: 'Гибридная техника: медиатор и палец по очереди.',
+    tips: ['Медиатор бьёт вниз по басовой струне.', 'Средний палец той же руки цепляет тонкую струну вверх.', 'Кисть лежит спокойно, двигаются только медиатор и палец.'],
+    w: 'Нота от пальца тише. Цепляй увереннее, почти со щелчком.',
+    seq: [[4, 0, 'd'], [2, 0, 'mid'], [4, 0, 'd'], [1, 0, 'mid']]},
+  {t: 'Переменный штрих', k: '', g: 'Ровное движение медиатора вниз-вверх.',
+    tips: ['Вниз-вверх без исключений, по четыре удара на струну.', 'Движение маленькое, от кисти. Медиатор выступает из пальцев на пару миллиметров.', 'Удар вверх должен звучать так же, как удар вниз.'],
+    w: 'Зажатая рука. Если предплечье устаёт — сбавь темп и расслабь кисть.',
+    seq: S61.flatMap((s) => [[s, 0, 'd'], [s, 0, 'u'], [s, 0, 'd'], [s, 0, 'u']])},
+  {t: 'Downstroke', k: 'только вниз', g: 'Плотный ритм ударами только вниз.',
+    tips: ['Каждый удар — вниз. Возврат руки вверх — мимо струны.', 'Ребро ладони слегка лежит на струнах у бриджа — звук собранный.', 'Первая доля из четырёх чуть сильнее.'],
+    w: 'Рука деревенеет на скорости. Не поднимай темп, пока движение не станет лёгким.',
+    seq: [[6, 0, 'd'], [6, 0, 'd'], [6, 0, 'd'], [6, 0, 'd'], [5, 0, 'd'], [5, 0, 'd'], [5, 0, 'd'], [5, 0, 'd']]},
+  {t: 'Перебор пальцами', k: 'простой', g: 'Каждому пальцу — своя струна.',
+    tips: ['Большой палец (p) — бас, указательный (i) — 3-я, средний (m) — 2-я, безымянный (a) — 1-я.', 'Пальцы щиплют струну к ладони, кисть неподвижна.', 'Все ноты одной громкости и длины.'],
+    w: 'Пальцы путают струны. Сначала сыграй совсем медленно, глядя на правую руку.',
+    seq: [[6, 0, 'T'], [3, 0, 'i'], [2, 0, 'm'], [1, 0, 'a'], [2, 0, 'm'], [3, 0, 'i']]}
+];
+EX.forEach((e, i) => { e.n = i + 1; });
+const TAG = {h: 'hammer-on — удар пальцем, без медиатора', p: 'pull-off — сдёрни палец', d: 'удар вниз ↓', u: 'удар вверх ↑', mid: 'средний палец цепляет вверх', ref: 'целевая нота — запомни высоту', b1: 'подтяжка на ½ тона — дотяни до целевой', b2: 'подтяжка на тон — дотяни до целевой', v: 'вибрато', sl: 'слайд', hm: 'флажолет — лёгкое касание над пластиной', T: 'большой палец (p)', i: 'указательный (i)', m: 'средний (m)', a: 'безымянный (a)'};
+const OPEN = {6: 40, 5: 45, 4: 50, 3: 55, 2: 59, 1: 64};
+
+function diagram(ex, act, big) {
+  const fs = ex.seq.flatMap((x) => x[2] === 'sl' ? [x[1], x[1] + x[3]] : [x[1]]);
+  let lo = Math.max(0, Math.min(...fs) - 1), hi = Math.max(...fs);
+  if (ex.seq.some((x) => x[2] === 'hm')) hi++;
+  if (hi - lo < 4) hi = lo + 4;
+  const n = hi - lo, W = 300, H = big ? 196 : 124, L = big ? 40 : 26, R = 8, T = big ? 16 : 12, B = big ? 30 : 12, r = big ? 10 : 6.5;
+  const cw = (W - L - R) / n, sy = (H - T - B) / 5;
+  const X = (f, hm) => f === 0 ? L - (big ? 14 : 10) : L + (f - lo - (hm ? 0 : .5)) * cw, Y = (s) => T + (s - 1) * sy;
+  let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Схема на грифе"><rect width="${W}" height="${H}" fill="#101011"/><rect x="${L}" y="${T - 6}" width="${W - L - R}" height="${H - T - B + 12}" fill="#4a2a1e"/>`;
+  for (let f = lo + 1; f <= hi; f++) {
+    const cx = L + (f - lo - .5) * cw, cy = (Y(1) + Y(6)) / 2;
+    if (big && [3, 5, 7, 9].includes(f)) o += `<circle cx="${cx}" cy="${cy}" r="3.5" fill="#e9e2d0" opacity=".3"/>`;
+    if (big && f === 12) o += `<circle cx="${cx}" cy="${Y(2) + sy / 2}" r="3.5" fill="#e9e2d0" opacity=".3"/><circle cx="${cx}" cy="${Y(4) + sy / 2}" r="3.5" fill="#e9e2d0" opacity=".3"/>`;
+    o += `<line x1="${L + (f - lo) * cw}" x2="${L + (f - lo) * cw}" y1="${T - 6}" y2="${H - B + 6}" stroke="#b9b4aa" stroke-width="1.5"/>`;
+    if (big) o += `<text x="${cx}" y="${H - 9}" text-anchor="middle" font-size="12" fill="#a19d95">${f}</text>`;
+  }
+  o += `<line x1="${L}" x2="${L}" y1="${T - 6}" y2="${H - B + 6}" stroke="${lo ? '#b9b4aa' : '#f0e6cf'}" stroke-width="${lo ? 1.5 : 5}"/>`;
+  for (let s = 1; s <= 6; s++) {
+    o += `<line x1="${big ? 14 : 4}" x2="${W - R}" y1="${Y(s)}" y2="${Y(s)}" stroke="#d9d5cc" stroke-width="${.8 + s * .28}"/>`;
+    if (big) o += `<text x="5" y="${Y(s) + 4}" font-size="12" fill="#a19d95" text-anchor="middle">${s}</text>`;
+  }
+  const seen = new Map();
+  ex.seq.forEach((st, i) => { const k = st[0] + '-' + st[1]; if (!seen.has(k)) seen.set(k, st); if (st[2] === 'sl') { const k2 = st[0] + '-' + (st[1] + st[3]); if (!seen.has(k2)) seen.set(k2, [st[0], st[1] + st[3], 'sl', 0]); } });
+  const a = act == null ? null : ex.seq[act], ak = a && a[0] + '-' + a[1];
+  let top = '';
+  seen.forEach((st, k) => {
+    const on = k === ak, x = X(st[1], st[2] === 'hm'), y = Y(st[0]), fill = on ? '#e5484d' : '#f0e6cf', tx = on ? '#fff' : '#1b1410';
+    let d = st[2] === 'hm' ? `<rect x="${x - r * .8}" y="${y - r * .8}" width="${r * 1.6}" height="${r * 1.6}" transform="rotate(45 ${x} ${y})" fill="${fill}"/>` : `<circle cx="${x}" cy="${y}" r="${on ? r + 1.5 : r}" fill="${fill}" ${st[2] === 'ref' && !on ? 'fill-opacity=".45"' : ''}/>`;
+    const lab = ex.fing && st[1] > 0 ? st[1] : st[1] === 0 ? 'о' : '';
+    if (big && lab !== '') d += `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${tx}">${lab}</text>`;
+    if (on) top += d; else o += d;
+  });
+  if (a && a[2] === 'sl') { const x1 = X(a[1]), x2 = X(a[1] + a[3]), y = Y(a[0]) - r - 5; top += `<path d="M${x1} ${y}L${x2} ${y}M${x2} ${y}l${a[3] > 0 ? -6 : 6} -4m${a[3] > 0 ? 6 : -6} 4l${a[3] > 0 ? -6 : 6} 4" stroke="#fff" stroke-width="2" fill="none"/>`; }
+  if (a && (a[2] === 'b1' || a[2] === 'b2')) { const x = X(a[1]) + r + 4, y = Y(a[0]); top += `<path d="M${x} ${y}q10 0 10 -${a[2] === 'b1' ? 12 : 20}m0 0l-4 6m4 -6l4 6" stroke="#fff" stroke-width="2" fill="none"/>`; }
+  return o + top + '</svg>';
+}
+
+/* ---------- звук ---------- */
+let ac, unlocked = false;
+const bufs = {};
+function ctx() { if (!ac) { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} ac = new (window.AudioContext || window.webkitAudioContext)(); } if (ac.state !== 'running') ac.resume().catch(() => {}); return ac; }
+function unlock() {
+  if (unlocked) return; unlocked = true;
+  try {
+    ctx();
+    const sr = 8000, n = 800, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, t) => [...t].forEach((c, j) => v.setUint8(o + j, c.charCodeAt(0)));
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    const au = new Audio(URL.createObjectURL(new Blob([b], {type: 'audio/wav'}))); au.setAttribute('playsinline', ''); au.play().catch(() => {});
+  } catch (e) {}
+}
+function pluck(m) {
+  if (bufs[m]) return bufs[m];
+  const sr = ac.sampleRate, fr = 440 * 2 ** ((m - 69) / 12), len = Math.floor(sr * 2.2), b = ac.createBuffer(1, len, sr), d = b.getChannelData(0), P = sr / fr, N = Math.floor(P), fr2 = P - N;
+  let prev = 0; for (let i = 0; i <= N + 1; i++) { const x = Math.random() * 2 - 1; prev = prev * .45 + x * .55; d[i] = prev; }
+  const decay = fr < 150 ? .9965 : fr < 300 ? .996 : .9945;
+  for (let i = N + 2; i < len; i++) { const a = d[i - N] * (1 - fr2) + d[i - N - 1] * fr2, c = d[i - N - 1] * (1 - fr2) + d[i - N - 2] * fr2; d[i] = (a + c) * .5 * decay; }
+  let pk = 0; for (let i = 0; i < len; i++) pk = Math.max(pk, Math.abs(d[i])); for (let i = 0; i < len; i++) d[i] = d[i] / pk * .6;
+  const fade = Math.floor(sr * .05); for (let i = 0; i < fade; i++) d[len - 1 - i] *= i / fade;
+  return bufs[m] = b;
+}
+function playStep(st, t, stepDur) {
+  const [s, f, tag, dl] = st;
+  let m = OPEN[s] + f, gain = .85;
+  if (tag === 'hm') { m = OPEN[s] + ({12: 12, 7: 19, 5: 24}[f] || 12); gain = .6; }
+  if (tag === 'h' || tag === 'p' || tag === 'ref') gain = .55;
+  const src = ac.createBufferSource(), g = ac.createGain(), lp = ac.createBiquadFilter(), r = src.playbackRate;
+  src.buffer = pluck(m); lp.type = 'lowpass'; lp.frequency.value = 4200; g.gain.value = gain;
+  r.setValueAtTime(1, t);
+  if (tag === 'b1' || tag === 'b2') { r.setValueAtTime(1, t + .12); r.linearRampToValueAtTime(2 ** ((tag === 'b1' ? 1 : 2) / 12), t + .12 + Math.min(.45, stepDur * .4)); }
+  if (tag === 'sl') { const t2 = t + stepDur * .5; r.setValueAtTime(1, t2); r.linearRampToValueAtTime(2 ** (dl / 12), t2 + .12); }
+  if (tag === 'v') { const n = 96, c = new Float32Array(n); for (let i = 0; i < n; i++) c[i] = 1 + .014 * Math.sin(i / n * Math.PI * 2 * 7) * Math.min(1, i / 20); r.setValueCurveAtTime(c, t + .15, 1.4); }
+  src.connect(lp); lp.connect(g); g.connect(ac.destination); src.start(t); src.stop(t + Math.max(1.2, stepDur + .6));
+}
+function click(t, strong) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = strong ? 1500 : 1000; g.gain.setValueAtTime(strong ? .3 : .18, t); g.gain.exponentialRampToValueAtTime(.001, t + .04); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .05); }
+function chime() { try { ctx(); [0, .18, .36].forEach((d, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + d; o.frequency.value = [660, 880, 1320][i]; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .32); }); } catch (e) {} }
+
+/* ---------- метроном ---------- */
+const M = {run: false, bpm: 60, next: 0, beat: 0, q: [], id: 0, ex: null};
+function mStart(ex) { unlock(); ctx(); M.ex = ex; M.run = true; M.beat = 0; M.q = []; M.next = ac.currentTime + .1; clearInterval(M.id); M.id = setInterval(mTick, 25); mTick(); }
+function mStop() { M.run = false; clearInterval(M.id); M.q = []; $('p-pulse').classList.remove('on'); }
+function mTick() {
+  if (!M.run) return;
+  const bd = 60 / M.bpm, per = M.ex.per || 1;
+  while (M.next < ac.currentTime + .15) {
+    if ($('o-click').checked) click(M.next, M.beat % 4 === 0);
+    let idx = -1;
+    if (M.beat % per === 0) { idx = (M.beat / per) % M.ex.seq.length; if ($('o-notes').checked) playStep(M.ex.seq[idx], M.next, bd * per); }
+    M.q.push([M.next, idx]); M.next += bd; M.beat++;
+  }
+}
+function frame() {
+  if (M.run && ac) while (M.q.length && M.q[0][0] <= ac.currentTime) { const [, idx] = M.q.shift(); if (idx >= 0) showStep(idx); const p = $('p-pulse'); p.classList.add('on'); setTimeout(() => p.classList.remove('on'), 90); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- данные дневника ---------- */
 function parseCSV(text) {
   const rows = []; let row = [], cur = '', q = false;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
-    if (q) {
-      if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
-      else cur += ch;
-    } else if (ch === '"') q = true;
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
     else if (ch === ',') { row.push(cur); cur = ''; }
     else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
     else if (ch !== '\r') cur += ch;
@@ -201,7 +512,6 @@ function parseCSV(text) {
   if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
   return rows;
 }
-
 function analyse(v) {
   const cell = (r, c) => String(((v[r] || [])[c]) ?? '').trim();
   const num = (s) => { const m = String(s).replace(',', '.').match(/-?\d+(\.\d+)?/); return m ? +m[0] : null; };
@@ -210,19 +520,17 @@ function analyse(v) {
   for (let i = 0; i < v.length; i++) {
     if (cell(i, 1) !== 'Дата') continue;
     t++;
-    const bp = cell(i + 1, 1) === 'BPM' ? i + 1 : -1;
-    const rowsEx = [];
+    const bp = cell(i + 1, 1) === 'BPM' ? i + 1 : -1, rowsEx = [];
     for (let j = bp >= 0 ? bp + 1 : i + 1; j < v.length && cell(j, 1) && cell(j, 1) !== 'Дата' && cell(j, 1) !== 'Задание'; j++) rowsEx.push(j);
     const cols = [];
     for (let c = 2; c < (v[i] || []).length; c++) if (num(cell(i, c)) != null) cols.push(c);
     for (const c of cols) {
       let minutes = 0;
       for (const j of rowsEx) { const x = num(cell(j, c)); if (x != null) minutes += x; }
-      const day = num(cell(i, c));
-      sessions.push({table: t, day, bpm: bp >= 0 ? num(cell(bp, c)) : null, minutes});
-      const k = t + '|' + day;
-      cur[k] = {table: t, day, bpm: bp >= 0 ? num(cell(bp, c)) : null, ex: {}};
-      for (const j of rowsEx) cur[k].ex[cell(j, 1)] = num(cell(j, c));
+      const day = num(cell(i, c)), bpm = bp >= 0 ? num(cell(bp, c)) : null;
+      sessions.push({table: t, day, bpm, minutes});
+      cur[t + '|' + day] = {table: t, day, bpm, minutes, ex: {}};
+      for (const j of rowsEx) cur[t + '|' + day].ex[cell(j, 1)] = num(cell(j, c));
     }
     for (const j of rowsEx) {
       const name = cell(j, 1);
@@ -231,214 +539,300 @@ function analyse(v) {
     }
   }
   const seen = new Set();
-  const tempo = sessions.filter((r) => r.bpm != null)
-    .filter((r) => { const k = r.day + '|' + r.bpm; if (seen.has(k)) return false; seen.add(k); return true; })
-    .map((r, i) => ({i, table: r.table, day: r.day, bpm: r.bpm}));
-  const minutes = sessions.reduce((s, r) => s + r.minutes, 0);
-  const bpms = tempo.map((r) => r.bpm);
-  const summary = {
-    minutes,
-    hours: Math.round(minutes / 60 * 10) / 10,
-    pct: Math.round(minutes / 60 / G.goal * 1000) / 10,
-    best: bpms.length ? Math.max(...bpms) : null,
-    first: bpms.length ? bpms[0] : null,
-    days: sessions.filter((r) => r.minutes > 0).length,
-    daysLeft: Math.max(0, Math.ceil((G.goal * 60 - minutes) / G.daily)),
-    toStrings: Math.round((G.str - (minutes / 60) % G.str) * 10) / 10
-  };
-  return {sessions, tempo, ex: [...ex.values()], summary, cur, names};
+  const tempo = sessions.filter((r) => r.bpm != null).filter((r) => { const k = r.day + '|' + r.bpm; if (seen.has(k)) return false; seen.add(k); return true; }).map((r, i) => ({i, table: r.table, day: r.day, bpm: r.bpm}));
+  const minutes = sessions.reduce((s, r) => s + r.minutes, 0), bpms = tempo.map((r) => r.bpm);
+  return {tempo, ex: [...ex.values()], cur, names, lastTable: t, summary: {
+    minutes, hours: Math.round(minutes / 60 * 10) / 10, pct: Math.round(minutes / 60 / G.goal * 1000) / 10,
+    best: bpms.length ? Math.max(...bpms) : null, first: bpms.length ? bpms[0] : null, lastBpm: bpms.length ? bpms[bpms.length - 1] : null,
+    days: sessions.filter((r) => r.minutes > 0).length, daysLeft: Math.max(0, Math.ceil((G.goal * 60 - minutes) / G.daily)),
+    toStrings: Math.round((G.str - (minutes / 60) % G.str) * 10) / 10}};
 }
+let last = null;
+const todayKey = () => last && last.cur[last.lastTable + '|' + new Date().getDate()] ? last.lastTable + '|' + new Date().getDate() : '';
+const targetBpm = () => last && last.summary.lastBpm ? last.summary.lastBpm + 2 : 50;
 
-function renderSummary(s) {
-  $('take').textContent = s.minutes > 0
-    ? `Сыграно ${fmt(s.hours)} ч из ${G.goal}, лучший темп — ${fmt(s.best)} BPM.`
-    : `Минуты пока не записаны, так что часы стоят на нуле. Лучший темп в дневнике — ${fmt(s.best)} BPM.`;
-  $('k-hours').textContent = fmt(s.hours);
-  $('k-pct').textContent = fmt(s.pct);
-  $('k-bar').style.width = Math.min(100, Math.max(s.pct > 0 ? 1 : 0, s.pct)) + '%';
-  $('k-best').textContent = fmt(s.best);
-  $('k-first').textContent = fmt(s.first);
-  $('k-days').textContent = fmt(s.days);
-  $('k-left').textContent = fmt(s.daysLeft);
-  $('k-str').textContent = fmt(s.toStrings);
-  $('ex-note').textContent = s.minutes > 0
-    ? 'Сумма минут по всем таблицам. Первые пять — задание первой недели, упор на третье.'
-    : 'Пока пусто. Записывай минуты в ячейку на пересечении упражнения и дня — столбики появятся сами.';
+/* ---------- сегодня ---------- */
+const P = {ids: [1, 2, 3, 4, 5], work: 8, rest: 2};
+try { const a = JSON.parse(store.get('plan')); if (Array.isArray(a) && a.length) P.ids = a.filter((n) => EX[n - 1]); } catch (e) {}
+P.work = +store.get('work') || 8; P.rest = store.get('rest') === '' ? 2 : +store.get('rest');
+const pending = () => { try { return JSON.parse(store.get('pending')) || null; } catch (e) { return null; } };
+const accMin = (acc) => Object.values(acc || {}).reduce((s, x) => s + Math.round(x / 60), 0);
+
+function renderPlan() {
+  $('plan').replaceChildren(...EX.map((e) => {
+    const li = document.createElement('li'), l = document.createElement('label');
+    l.innerHTML = `<input type="checkbox" value="${e.n}"${P.ids.includes(e.n) ? ' checked' : ''}><span class="mini diag">${diagram(e, null, false)}</span><b>${e.n}. ${e.t}</b>${e.n === 3 ? '<span class="tag">упор</span>' : e.n <= 5 ? '<span class="tag wk">неделя 1</span>' : ''}`;
+    li.append(l); return li;
+  }));
+  $('set-work').value = P.work; $('set-rest').value = P.rest;
+  planTotal();
 }
+function planTotal() {
+  const n = P.ids.length, tot = n * P.work + Math.max(0, n - 1) * P.rest;
+  $('plan-total').textContent = n ? `Итого ${tot} мин` : 'Выбери хотя бы одно упражнение';
+  $('go').disabled = !n;
+  renderHero();
+}
+$('plan').addEventListener('change', () => { P.ids = [...$('plan').querySelectorAll('input:checked')].map((i) => +i.value); store.set('plan', JSON.stringify(P.ids)); planTotal(); });
+$('set-work').addEventListener('change', (e) => { P.work = +e.target.value; store.set('work', String(P.work)); planTotal(); });
+$('set-rest').addEventListener('change', (e) => { P.rest = +e.target.value; store.set('rest', String(P.rest)); planTotal(); });
 
+function renderHero() {
+  const n = P.ids.length, tk = todayKey(), done = tk ? last.cur[tk].minutes : 0;
+  $('h-title').textContent = done > 0 ? `Сегодня уже сыграно ${done} мин` : `Сегодня: ${n} ${plural(n, 'упражнение', 'упражнения', 'упражнений')}, ${n * P.work + Math.max(0, n - 1) * P.rest} мин, ${targetBpm()} BPM`;
+  $('h-sub').textContent = last ? (last.summary.lastBpm ? `Прошлая запись темпа — ${last.summary.lastBpm} BPM, сегодня +2. ` : 'Стартовый темп — 50 BPM. ') + `Сыграно ${fmt(last.summary.hours)} ч из ${G.goal}.` : 'Первый этап курса — 1000 часов с гитарой.';
+  const p = pending(), pm = p ? accMin(p.acc) : 0;
+  $('pend').hidden = !pm; $('pend').textContent = pm ? `Сохранить прошлое занятие: ${pm} мин` : '';
+  drawNeck();
+}
+function drawNeck() {
+  const box = $('neck'), W = box.clientWidth; if (!W) return;
+  const h = last ? last.summary.hours : 0, H = 150, x0 = 12, len = W - x0 - 14, y0 = 44, y1 = 110, fx = (i) => x0 + len * i / 10;
+  let o = `<svg width="${W}" height="${H}"><rect x="${x0}" y="${y0 - 8}" width="${len}" height="${y1 - y0 + 16}" fill="#4a2a1e"/>`;
+  for (const f of [3, 5, 7, 9]) o += `<circle cx="${(fx(f - 1) + fx(f)) / 2}" cy="${(y0 + y1) / 2}" r="6" fill="#e9e2d0" opacity=".6"/>`;
+  for (let i = 1; i <= 10; i++) { o += `<line x1="${fx(i)}" x2="${fx(i)}" y1="${y0 - 8}" y2="${y1 + 8}" stroke="#b9b4aa" stroke-width="2"/>`; if (W > 560 || i % 2 === 0) o += `<text x="${fx(i)}" y="${H - 8}" text-anchor="${i === 10 ? 'end' : 'middle'}">${i * 100}${i === 10 ? ' ч' : ''}</text>`; }
+  for (let s = 0; s < 6; s++) o += `<line x1="${x0}" x2="${x0 + len}" y1="${y0 + s * (y1 - y0) / 5}" y2="${y0 + s * (y1 - y0) / 5}" stroke="#d9d5cc" stroke-width="${1 + s * .35}"/>`;
+  o += `<rect x="${x0 - 3}" y="${y0 - 8}" width="6" height="${y1 - y0 + 16}" fill="#f0e6cf"/>`;
+  const mx = x0 + len * Math.min(1, h / G.goal);
+  o += `<rect x="${mx - 5}" y="${y0 - 14}" width="10" height="${y1 - y0 + 28}" rx="5" fill="#e5484d"/><text class="me" x="${mx < 60 ? mx - 5 : mx}" y="20" text-anchor="${mx < 60 ? 'start' : mx > W - 60 ? 'end' : 'middle'}">${fmt(h)} ч</text></svg>`;
+  box.innerHTML = o;
+}
+function renderRem() {
+  const day = new Date().toDateString();
+  let st = {}; try { st = JSON.parse(store.get('chk')) || {}; } catch (e) {}
+  if (st.day !== day) st = {day};
+  document.querySelectorAll('[data-chk]').forEach((c) => { c.checked = !!st[c.dataset.chk]; c.onchange = () => { st[c.dataset.chk] = c.checked; store.set('chk', JSON.stringify(st)); }; });
+  const left = last ? last.summary.toStrings : G.str;
+  $('r-str').textContent = fmt(left);
+  $('r-str-bar').style.width = (100 - left / G.str * 100) + '%';
+  $('r-str-note').textContent = left <= 5 ? 'Пора заказывать новый комплект' : 'Меняем каждые 40 часов игры';
+  $('r-str-note').classList.toggle('warn', left <= 5);
+}
+$('cal-go').addEventListener('click', () => {
+  const [h, m] = ($('cal-time').value || '20:00').split(':'), d = new Date(), z = (n) => String(n).padStart(2, '0');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//guitar-diary//RU', 'BEGIN:VEVENT', 'UID:guitar-diary-daily@bloodrabbid.github.io', `DTSTAMP:${d.toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART:${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}T${z(h)}${z(m)}00`, 'DURATION:PT1H40M', 'RRULE:FREQ=DAILY', 'SUMMARY:Гитара: 100 минут', `DESCRIPTION:${location.origin + location.pathname}`, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Гитара: 100 минут', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], {type: 'text/calendar'})); a.download = 'guitar-reminder.ics'; document.body.append(a); a.click(); a.remove();
+});
+
+/* ---------- техника ---------- */
+function renderGrid() {
+  $('exgrid').replaceChildren(...EX.map((e) => {
+    const b = document.createElement('button'); b.className = 'excard'; b.dataset.n = e.n;
+    const mins = last && last.ex[e.n - 1] ? last.ex[e.n - 1].minutes : 0;
+    b.innerHTML = `<span class="hd"><span class="num">${e.n}</span><h3>${e.t}</h3></span><span class="diag">${diagram(e, null, false)}</span><p>${e.g}</p><span class="ft"><span>${e.k || '&nbsp;'}</span><span>${mins ? mins + ' мин в дневнике' : ''}</span></span>`;
+    return b;
+  }));
+}
+$('exgrid').addEventListener('click', (ev) => { const b = ev.target.closest('.excard'); if (b) startSession([+b.dataset.n]); });
+
+/* ---------- занятие ---------- */
+let S = null, wake = null;
+const pl = $('pl');
+function startSession(ids) {
+  const p = pending();
+  S = {ids, i: 0, phase: 'work', left: 0, total: 0, acc: p ? p.acc : {}, run: false, ts: 0, saved: 0};
+  M.bpm = p && p.bpm ? p.bpm : targetBpm();
+  setPhase('work');
+  $('p-live').hidden = false; $('p-done').hidden = true;
+  renderEx(); if (!pl.open) pl.showModal();
+}
+const workSec = () => FAST ? 4 : P.work * 60, restSec = () => FAST ? 2 : P.rest * 60;
+const curEx = () => EX[S.ids[S.i] - 1];
+function setPhase(ph) { S.phase = ph; S.total = S.left = ph === 'work' ? workSec() : restSec(); }
+function renderEx() {
+  const e = curEx();
+  $('p-count').textContent = S.ids.length > 1 ? `Упражнение ${S.i + 1} из ${S.ids.length}` : 'Одно упражнение';
+  $('p-name').textContent = `${e.n}. ${e.t}`;
+  $('p-goal').textContent = e.g;
+  $('p-tips').replaceChildren(...e.tips.map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+  $('p-watch').replaceChildren(Object.assign(document.createElement('b'), {textContent: 'Частая ошибка. '}), e.w);
+  $('p-q').textContent = e.q || ''; $('p-q').hidden = !e.q;
+  $('p-diag').innerHTML = diagram(e, null, true);
+  $('p-step').textContent = 'Нажми «Старт» — схема пойдёт в темпе метронома.';
+  $('p-next').textContent = S.i < S.ids.length - 1 ? 'Дальше' : 'К итогам';
+  $('p-next').hidden = S.ids.length === 1;
+  drawTimer();
+}
+function showStep(idx) {
+  if (!S || S.phase !== 'work') return;
+  const e = curEx(), st = e.seq[idx];
+  $('p-diag').innerHTML = diagram(e, idx, true);
+  $('p-step').textContent = `${st[0]}-я струна, ${st[1] ? st[1] + '-й лад' : 'открытая'}` + (e.fing && st[1] ? ` · палец ${st[1]}` : '') + (TAG[st[2]] ? ' · ' + TAG[st[2]] : '');
+}
+function drawTimer() {
+  const s = Math.max(0, Math.ceil(S.left));
+  $('p-time').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  $('p-ring').style.strokeDashoffset = 339.3 * (1 - (S.total ? S.left / S.total : 0));
+  $('p-ringbox').classList.toggle('rest', S.phase === 'rest');
+  $('p-phase').textContent = S.phase === 'rest' ? 'Отдых' : 'Работа';
+  $('p-bpm').textContent = M.bpm;
+  $('p-go').textContent = S.run ? 'Пауза' : S.left < S.total ? 'Продолжить' : 'Старт';
+}
+async function setRun(on) {
+  S.run = on; S.ts = performance.now();
+  if (on && S.phase === 'work') mStart(curEx()); else mStop();
+  if (on) { unlock(); try { wake = await navigator.wakeLock.request('screen'); } catch (e) {} } else { try { wake && wake.release(); } catch (e) {} wake = null; }
+  drawTimer();
+}
+function keep() { if (S && !S.manual) store.set('pending', accMin(S.acc) || Object.keys(S.acc).length ? JSON.stringify({acc: S.acc, bpm: M.bpm}) : ''); }
+function advance(skip) {
+  const lastOne = S.i >= S.ids.length - 1;
+  if (S.phase === 'work') {
+    if (!skip) chime();
+    if (lastOne) return finish();
+    if (!skip && restSec() > 0) { setPhase('rest'); mStop(); $('p-step').textContent = `Отдых. Встряхни кисти. Дальше: ${EX[S.ids[S.i + 1] - 1].t}.`; drawTimer(); return; }
+  } else if (!skip) chime();
+  S.i++; setPhase('work'); renderEx();
+  if (S.run) mStart(curEx());
+}
+setInterval(() => {
+  if (!S || !S.run) return;
+  const now = performance.now(), dt = (now - S.ts) / 1000; S.ts = now;
+  S.left -= dt;
+  if (S.phase === 'work') { const id = S.ids[S.i]; S.acc[id] = (S.acc[id] || 0) + dt; }
+  if (now - S.saved > 4000) { S.saved = now; keep(); }
+  if (S.left <= 0) advance(false); else drawTimer();
+}, 200);
+$('p-go').addEventListener('click', () => setRun(!S.run));
+$('p-next').addEventListener('click', () => advance(true));
+$('p-fin').addEventListener('click', () => finish());
+$('b-dn').addEventListener('click', () => { M.bpm = Math.max(30, M.bpm - 2); drawTimer(); });
+$('b-up').addEventListener('click', () => { M.bpm = Math.min(260, M.bpm + 2); drawTimer(); });
+function closePlayer() { if (S) { setRun(false); keep(); } S = null; if (pl.open) pl.close(); renderHero(); }
+$('p-x').addEventListener('click', closePlayer);
+pl.addEventListener('cancel', (e) => { e.preventDefault(); closePlayer(); });
+$('go').addEventListener('click', () => startSession(P.ids.slice().sort((a, b) => a - b)));
+
+/* ---------- итоги и запись ---------- */
+function finish() { setRun(false); keep(); openDone(false); }
+function openDone(manual) {
+  if (!S) S = {ids: [], i: 0, acc: {}, run: false, phase: 'work', manual: true};
+  $('p-live').hidden = true; $('p-done').hidden = false; $('d-after').hidden = true; $('d-form').hidden = false; $('p-count').textContent = '';
+  const acc = manual ? {} : S.acc, ids = manual ? EX.map((e) => e.n) : EX.map((e) => e.n).filter((n) => acc[n] > 0);
+  const tot = ids.reduce((s, n) => s + Math.round((acc[n] || 0) / 60), 0);
+  $('d-title').textContent = manual ? 'Записать вручную' : 'Занятие окончено';
+  $('d-sum').textContent = manual ? 'Введи минуты по упражнениям. Они прибавятся к тому, что уже записано за выбранный день.' : tot ? `Работа без пауз и отдыха: ${tot} мин. Минуты прибавятся к записанным за выбранный день.` : 'Меньше минуты работы — записывать пока нечего.';
+  $('d-list').replaceChildren(...ids.map((n) => { const l = document.createElement('label'); l.innerHTML = `<span>${n}. ${EX[n - 1].t}<small data-now="${n}"></small></span><input type="number" inputmode="numeric" min="0" max="600" data-n="${n}" value="${manual ? '' : Math.round(acc[n] / 60)}" placeholder="мин">`; return l; }));
+  const sel = $('d-day'), keys = last ? Object.keys(last.cur) : [];
+  sel.replaceChildren(...keys.map((k) => new Option(`Табл. ${last.cur[k].table} · ${last.cur[k].day}-е число`, k)));
+  const tk = todayKey(), inLast = keys.filter((k) => last.cur[k].table === last.lastTable);
+  if (keys.length) sel.value = tk || inLast.find((k) => last.cur[k].bpm == null && !last.cur[k].minutes) || inLast[inLast.length - 1];
+  $('d-hint').textContent = !keys.length ? 'Таблица не загрузилась — сохранить сейчас нельзя. Минуты останутся в этом браузере.' : tk ? '' : `В последней таблице нет столбца на ${new Date().getDate()}-е число. Выбери другой день или добавь столбец в таблице и обнови страницу.`;
+  $('d-bpm').value = manual ? '' : M.bpm;
+  $('d-pinw').hidden = !!store.get('pin');
+  $('d-msg').textContent = ''; $('d-msg').className = 'msg';
+  $('d-save').disabled = !keys.length;
+  $('d-drop').textContent = manual ? 'Отмена' : 'Не сохранять';
+  showNow();
+  if (!pl.open) pl.showModal();
+}
+function showNow() { const c = last && last.cur[$('d-day').value]; document.querySelectorAll('[data-now]').forEach((el) => { const v = c && last.names[el.dataset.now - 1] ? c.ex[last.names[el.dataset.now - 1]] : null; el.textContent = v ? `уже записано ${v} мин` : ''; }); }
+$('d-day').addEventListener('change', showNow);
+$('manual').addEventListener('click', () => { S = null; openDone(true); });
+$('pend').addEventListener('click', () => { const p = pending(); if (!p) return; S = {ids: [], i: 0, acc: p.acc, run: false, phase: 'work'}; M.bpm = p.bpm || targetBpm(); openDone(false); });
+$('d-drop').addEventListener('click', () => { if (S && !S.manual) store.set('pending', ''); S = null; pl.close(); renderHero(); });
+$('d-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const msg = $('d-msg'), c = last.cur[$('d-day').value], pin = store.get('pin') || $('d-pin').value.trim();
+  msg.className = 'msg';
+  if (!pin) { msg.className = 'msg bad'; msg.textContent = 'Введи PIN.'; return; }
+  const minutes = {}; let added = 0;
+  $('d-list').querySelectorAll('input').forEach((inp) => { const v = Math.round(+inp.value || 0), name = last.names[inp.dataset.n - 1]; if (v > 0 && name) { minutes[name] = (c.ex[name] || 0) + v; added += v; } });
+  const body = {pin, table: c.table, day: c.day, minutes}, bpm = +$('d-bpm').value;
+  if (bpm > 0 && bpm !== c.bpm) body.bpm = bpm;
+  if (!added && body.bpm == null) { msg.textContent = 'Нечего сохранять.'; return; }
+  $('d-save').disabled = true; msg.textContent = 'Сохраняю…';
+  try {
+    const res = await fetch(QS.get('write') || WRITE_URL, {method: 'POST', body: JSON.stringify(body)});
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error || 'скрипт не принял запись');
+    store.set('pin', pin); if (S && !S.manual) { store.set('pending', ''); S.acc = {}; }
+    msg.textContent = `Записано в дневник: ${added} мин, день ${c.day}-е.`;
+    $('d-form').hidden = true; $('d-after').hidden = false; $('d-sum').textContent = msg.textContent;
+    await new Promise((r) => setTimeout(r, FAST ? 0 : 1500));
+    await load();
+    $('d-after-str').textContent = `До замены струн осталось ${fmt(last.summary.toStrings)} ч.`;
+  } catch (e) {
+    msg.className = 'msg bad'; msg.textContent = 'Не сохранилось: ' + e.message + '. Минуты остались в этом браузере.';
+    if (/PIN/i.test(e.message)) { store.set('pin', ''); $('d-pinw').hidden = false; }
+  } finally { $('d-save').disabled = false; }
+});
+
+/* ---------- прогресс ---------- */
 const NS = 'http://www.w3.org/2000/svg';
-function el(tag, attrs, text) {
-  const e = document.createElementNS(NS, tag);
-  for (const k in attrs) e.setAttribute(k, attrs[k]);
-  if (text != null) e.textContent = text;
-  return e;
+function el(tag, attrs, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+function renderProgress() {
+  const s = last.summary;
+  $('k-hours').textContent = fmt(s.hours); $('k-pct').textContent = fmt(s.pct); $('k-bar').style.width = Math.min(100, Math.max(s.pct > 0 ? 1 : 0, s.pct)) + '%';
+  $('k-best').textContent = fmt(s.best); $('k-first').textContent = fmt(s.first); $('k-days').textContent = fmt(s.days); $('k-left').textContent = fmt(s.daysLeft); $('k-str').textContent = fmt(s.toStrings);
+  $('p-head').textContent = s.minutes > 0 ? `Сыграно ${fmt(s.hours)} ч из ${G.goal}, лучший темп — ${fmt(s.best)} BPM` : `Минуты пока не записаны. Лучший темп в дневнике — ${fmt(s.best)} BPM`;
+  $('ex-note').textContent = s.minutes > 0 ? 'Сумма минут по всем таблицам.' : 'Пока пусто. Минуты появятся после первого сохранённого занятия.';
+  const max = Math.max(0, ...last.ex.map((r) => r.minutes));
+  $('bars').replaceChildren(...last.ex.map((r) => { const li = document.createElement('li'), n = document.createElement('span'), b = document.createElement('div'), f = document.createElement('span'), v = document.createElement('span'); n.textContent = `${r.n}. ${EX[r.n - 1] ? EX[r.n - 1].t : r.exercise}`; b.className = 'b'; f.style.width = max ? r.minutes / max * 100 + '%' : '0'; b.append(f); v.className = 'v'; v.textContent = r.minutes || '0'; li.append(n, b, v); return li; }));
+  renderTempo();
 }
-
-function renderTempo(d) {
-  const box = $('tempo');
+function renderTempo() {
+  const box = $('tempo'), d = last ? last.tempo : [];
+  if (!box.clientWidth) return;
   box.replaceChildren();
-  if (!d.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'Темп пока не записан — строка BPM пустая.'; box.append(p); return; }
-  const W = Math.max(280, box.clientWidth), H = 260, m = {t: 30, r: 12, b: 46, l: 36};
-  const n = d.length, step = (W - m.l - m.r) / n;
-  const x = (i) => m.l + step * (i + 0.5);
-  const maxV = Math.max(...d.map((r) => r.bpm));
-  const top = Math.ceil(maxV * 1.12 / 50) * 50;
-  const y = (v) => H - m.b - (v / top) * (H - m.t - m.b);
+  if (!d.length) { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'Темп пока не записан — строка BPM пустая.'; box.append(p); return; }
+  const W = Math.max(280, box.clientWidth), H = 260, m = {t: 30, r: 12, b: 46, l: 36}, step = (W - m.l - m.r) / d.length, x = (i) => m.l + step * (i + .5);
+  const maxV = Math.max(...d.map((r) => r.bpm)), top = Math.ceil(maxV * 1.12 / 50) * 50, y = (v) => H - m.b - v / top * (H - m.t - m.b);
   const svg = el('svg', {width: W, height: H, role: 'img', 'aria-label': `Темп по записям: от ${d[0].bpm} до ${maxV} BPM`});
-  for (let v = 0; v <= top; v += top / 4) {
-    svg.append(el('line', {x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: 'var(--grid)'}));
-    svg.append(el('text', {x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end'}, Math.round(v)));
-  }
-  const groups = [];
-  d.forEach((r) => { const g = groups[groups.length - 1]; if (g && g.t === r.table) g.rows.push(r); else groups.push({t: r.table, rows: [r]}); });
+  for (let v = 0; v <= top; v += top / 4) { svg.append(el('line', {x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: 'var(--line)'})); svg.append(el('text', {x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end'}, Math.round(v))); }
+  const groups = []; d.forEach((r) => { const g = groups[groups.length - 1]; if (g && g.t === r.table) g.rows.push(r); else groups.push({t: r.table, rows: [r]}); });
   groups.forEach((g, gi) => {
-    if (gi > 0) {
-      const xs = x(g.rows[0].i) - step / 2;
-      svg.append(el('line', {x1: xs, x2: xs, y1: m.t - 14, y2: H - m.b, stroke: 'var(--mut)', 'stroke-dasharray': '3 3', opacity: .5}));
-      const a = groups[gi - 1].rows.at(-1), b = g.rows[0];
-      svg.append(el('line', {x1: x(a.i), y1: y(a.bpm), x2: x(b.i), y2: y(b.bpm), stroke: 'var(--acc)', 'stroke-width': 1.5, 'stroke-dasharray': '2 4', opacity: .6}));
-    }
+    if (gi > 0) { const xs = x(g.rows[0].i) - step / 2, a = groups[gi - 1].rows.at(-1), b = g.rows[0]; svg.append(el('line', {x1: xs, x2: xs, y1: m.t - 14, y2: H - m.b, stroke: 'var(--mut)', 'stroke-dasharray': '3 3', opacity: .5})); svg.append(el('line', {x1: x(a.i), y1: y(a.bpm), x2: x(b.i), y2: y(b.bpm), stroke: 'var(--acc)', 'stroke-width': 1.5, 'stroke-dasharray': '2 4', opacity: .6})); }
     svg.append(el('path', {d: g.rows.map((r, k) => (k ? 'L' : 'M') + x(r.i) + ',' + y(r.bpm)).join(''), fill: 'none', stroke: 'var(--acc)', 'stroke-width': 2}));
-    svg.append(el('text', {x: x(g.rows[0].i), y: H - 8, 'text-anchor': step < 34 ? 'start' : 'middle'}, `табл. ${g.t}`));
+    svg.append(el('text', {x: x(g.rows[0].i), y: H - 8, 'text-anchor': step < 40 ? 'start' : 'middle'}, `табл. ${g.t}`));
   });
   const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true;
-  const show = (r) => {
-    tip.textContent = `Таблица ${r.table}, число ${r.day}: ${r.bpm} BPM`;
-    tip.hidden = false;
-    tip.style.left = Math.min(Math.max(0, x(r.i) - tip.offsetWidth / 2), W - tip.offsetWidth) + 'px';
-    tip.style.top = Math.max(0, y(r.bpm) - 44) + 'px';
-  };
   d.forEach((r) => {
     svg.append(el('text', {x: x(r.i), y: H - m.b + 18, 'text-anchor': 'middle'}, r.day));
-    if (step >= 26) svg.append(el('text', {x: x(r.i), y: y(r.bpm) - 10, 'text-anchor': 'middle', class: 'val'}, r.bpm));
+    if (step >= 28) svg.append(el('text', {x: x(r.i), y: y(r.bpm) - 10, 'text-anchor': 'middle', class: 'val'}, r.bpm));
     svg.append(el('circle', {cx: x(r.i), cy: y(r.bpm), r: 4.5, fill: 'var(--acc)', stroke: 'var(--bg)', 'stroke-width': 2}));
     const hit = el('rect', {x: x(r.i) - step / 2, y: m.t, width: step, height: H - m.t - m.b, fill: 'transparent'});
-    hit.addEventListener('pointerenter', () => show(r));
+    hit.addEventListener('pointerenter', () => { tip.textContent = `Таблица ${r.table}, число ${r.day}: ${r.bpm} BPM`; tip.hidden = false; tip.style.left = Math.min(Math.max(0, x(r.i) - tip.offsetWidth / 2), W - tip.offsetWidth) + 'px'; tip.style.top = Math.max(0, y(r.bpm) - 46) + 'px'; });
     hit.addEventListener('pointerleave', () => { tip.hidden = true; });
     svg.append(hit);
   });
   box.append(svg, tip);
 }
 
-function renderEx(rows) {
-  const ul = $('ex');
-  ul.replaceChildren();
-  const max = Math.max(0, ...rows.map((r) => r.minutes));
-  rows.forEach((r) => {
-    const li = document.createElement('li');
-    const name = document.createElement('span'); name.className = 'n' + (r.n > 5 ? ' off' : ''); name.title = r.exercise;
-    const i = document.createElement('i'); i.textContent = r.n;
-    name.append(i, document.createTextNode(r.exercise));
-    const b = document.createElement('div'); b.className = 'b';
-    const f = document.createElement('span'); f.style.width = max ? (r.minutes / max * 100) + '%' : '0'; b.append(f);
-    const v = document.createElement('span'); v.className = 'v'; v.textContent = r.minutes ? fmt(r.minutes) : '0';
-    li.append(name, b, v);
-    ul.append(li);
-  });
-}
-
-let last = null;
-const WRITE_URL = '';
-const store = {
-  get(k) { try { return localStorage.getItem('gd-' + k) || ''; } catch (e) { return ''; } },
-  set(k, v) { try { v ? localStorage.setItem('gd-' + k, v) : localStorage.removeItem('gd-' + k); } catch (e) {} }
-};
-const writeUrl = () => WRITE_URL || store.get('url');
-function syncAuth() {
-  $('url-wrap').hidden = !!writeUrl();
-  $('pin-wrap').hidden = !!store.get('pin');
-  $('f-forget').hidden = !store.get('pin');
-}
-function fillForm(keepChoice) {
-  if (!last) return;
-  const sel = $('f-day');
-  const keys = Object.keys(last.cur);
-  const prev = keepChoice ? sel.value : '';
-  sel.replaceChildren(...keys.map((k) => new Option(`Табл. ${last.cur[k].table} · ${last.cur[k].day} число`, k)));
-  if (prev && keys.includes(prev)) sel.value = prev;
-  else {
-    const lastT = Math.max(...keys.map((k) => last.cur[k].table));
-    const today = new Date().getDate();
-    const inLast = keys.filter((k) => last.cur[k].table === lastT);
-    sel.value = inLast.find((k) => last.cur[k].day === today)
-      || inLast.find((k) => last.cur[k].bpm == null && !Object.values(last.cur[k].ex).some((v) => v))
-      || inLast[inLast.length - 1] || keys[0];
-  }
-  const box = $('f-ex');
-  box.querySelectorAll('label').forEach((l) => l.remove());
-  last.names.forEach((name, i) => {
-    const l = document.createElement('label');
-    if (i >= 5) l.className = 'off';
-    const sp = document.createElement('span'); sp.textContent = `${i + 1}. ${name}`;
-    const inp = document.createElement('input');
-    inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '0'; inp.max = '600'; inp.dataset.ex = name; inp.placeholder = 'мин';
-    l.append(sp, inp); box.append(l);
-  });
-  showCurrent();
-  syncAuth();
-}
-function showCurrent() {
-  const c = last && last.cur[$('f-day').value];
-  if (!c) return;
-  $('f-bpm').value = c.bpm ?? '';
-  $('f-ex').querySelectorAll('input').forEach((inp) => { const v = c.ex[inp.dataset.ex]; inp.value = v ?? ''; });
-}
-$('f-day').addEventListener('change', showCurrent);
-$('f-forget').addEventListener('click', () => { store.set('pin', ''); syncAuth(); $('f-pin').focus(); });
-$('log').addEventListener('submit', async (ev) => {
-  ev.preventDefault();
-  const msg = $('f-msg'), btn = $('f-save');
-  const url = writeUrl() || $('f-url').value.trim();
-  const pin = store.get('pin') || $('f-pin').value.trim();
-  msg.className = 'msg';
-  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) { msg.className = 'msg bad'; msg.textContent = 'Нужен адрес скрипта таблицы (script.google.com/…/exec).'; $('url-wrap').hidden = false; return; }
-  if (!pin) { msg.className = 'msg bad'; msg.textContent = 'Введи PIN.'; $('pin-wrap').hidden = false; return; }
-  const c = last.cur[$('f-day').value];
-  const minutes = {};
-  $('f-ex').querySelectorAll('input').forEach((inp) => { if (inp.value !== '' && Number(inp.value) !== (c.ex[inp.dataset.ex] ?? null)) minutes[inp.dataset.ex] = Number(inp.value); });
-  const bpmV = $('f-bpm').value;
-  const body = {pin, table: c.table, day: c.day, minutes};
-  if (bpmV !== '' && Number(bpmV) !== c.bpm) body.bpm = Number(bpmV);
-  if (!Object.keys(minutes).length && body.bpm == null) { msg.textContent = 'Нечего сохранять — числа не изменились.'; return; }
-  btn.disabled = true; msg.textContent = 'Сохраняю…';
+/* ---------- загрузка и вкладки ---------- */
+$('sheet-link').href = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${GID}`;
+async function load() {
   try {
-    const res = await fetch(url, {method: 'POST', body: JSON.stringify(body)});
-    const out = await res.json();
-    if (!out.ok) throw new Error(out.error || 'скрипт не принял запись');
-    store.set('pin', pin);
-    if (!WRITE_URL) store.set('url', url);
-    const n = out.written, w = n % 10 === 1 && n % 100 !== 11 ? 'ячейка' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'ячейки' : 'ячеек';
-    msg.textContent = `Записано: ${n} ${w}.`;
-    await load(true);
-  } catch (e) {
-    msg.className = 'msg bad';
-    msg.textContent = 'Не сохранилось: ' + e.message;
-    if (/PIN/i.test(e.message)) { store.set('pin', ''); syncAuth(); }
-  } finally { btn.disabled = false; }
-});
-async function load(keep) {
-  const url = new URLSearchParams(location.search).get('csv') || `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID}`;
-  try {
-    const res = await fetch(url, {cache: 'no-store'});
+    const res = await fetch(QS.get('csv') || `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID}`, {cache: 'no-store'});
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const text = await res.text();
     if (/^\s*</.test(text)) throw new Error('таблица закрыта');
     last = analyse(parseCSV(text));
-    renderSummary(last.summary);
-    renderTempo(last.tempo);
-    renderEx(last.ex);
-    fillForm(keep);
+    $('err').hidden = true;
     $('stamp').textContent = ', загружено в ' + new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
+    renderProgress(); renderGrid();
   } catch (e) {
-    $('take').textContent = 'Не получилось загрузить дневник.';
-    const err = $('err');
-    err.hidden = false;
-    err.textContent = 'Таблица не открылась (' + e.message + '). Проверь, что в Google-таблице включён доступ «Все, у кого есть ссылка — читатель», и обнови страницу.';
+    $('err').hidden = false;
+    $('err').textContent = 'Дневник не загрузился (' + e.message + '). Упражнения и таймер работают, но прогресс и запись недоступны. Проверь, что в Google-таблице включён доступ «Все, у кого есть ссылка — читатель», и обнови страницу.';
   }
+  renderHero(); renderRem();
 }
-let rt;
-addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (last) renderTempo(last.tempo); }, 150); });
-load();
+const VIEWS = ['today', 'technique', 'progress', 'fretboard', 'course'];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
+  VIEWS.forEach((id) => { $(id).hidden = id !== v; });
+  document.querySelectorAll('.nav a').forEach((a) => { if (a.hash === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (v === 'fretboard' && !$('frame').src) {
+    const fr = $('frame'); fr.src = 'trainer.html';
+    fr.addEventListener('load', () => { try { const b = fr.contentDocument.body, fit = () => { fr.style.height = b.scrollHeight + 'px'; }; new ResizeObserver(fit).observe(b); fit(); } catch (e) {} });
+  }
+  if (v === 'progress' && last) renderTempo();
+  if (v === 'today') drawNeck();
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { drawNeck(); if (last && !$('progress').hidden) renderTempo(); }, 150); });
+renderPlan(); renderGrid(); renderRem(); route(); load();
 }
 </script>
 </body>
