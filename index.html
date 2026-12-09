@@ -60,6 +60,9 @@ a{color:inherit}
 .auto input{width:20px;height:20px;accent-color:var(--acc);margin:2px 0 0}
 .auto small{display:block;color:var(--mut);font-size:14px}
 .plan input:disabled{opacity:.6}
+.tempo{display:inline-flex;align-items:center;gap:8px;color:var(--ink)}
+.tempo button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:20px}
+.tempo b{font-size:22px;min-width:2ch;text-align:center}
 .cue{min-height:3em;text-align:center;font-size:15px;max-width:30ch}
 .plan{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
 .plan label{display:grid;grid-template-columns:22px 56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 8px;border-radius:10px;border:1px solid transparent;cursor:pointer;min-height:48px}
@@ -209,6 +212,10 @@ details p{color:var(--mut);font-size:14px;max-width:68ch;margin-top:8px}
       <div class="card" id="plan-card">
         <h2>План на сегодня</h2>
         <label class="auto"><input type="checkbox" id="auto" checked><span><b>Режим курса</b><small id="auto-note">План, темп и запись в дневник — автоматически</small></span></label>
+        <div class="setrow" id="day-set">
+          <label>Таблица дневника <select id="set-tbl"></select></label>
+          <span class="tempo">Темп дня <button id="t-dn" type="button" aria-label="Темп дня ниже">−</button><b class="num" id="t-val">—</b><button id="t-up" type="button" aria-label="Темп дня выше">+</button> BPM</span>
+        </div>
         <ul class="plan" id="plan"></ul>
         <div class="setrow">
           <label>Работа <select id="set-work"><option>5</option><option>8</option><option>10</option><option>15</option></select> мин</label>
@@ -521,7 +528,7 @@ function parseCSV(text) {
 function analyse(v) {
   const cell = (r, c) => String(((v[r] || [])[c]) ?? '').trim();
   const num = (s) => { const m = String(s).replace(',', '.').match(/-?\d+(\.\d+)?/); return m ? +m[0] : null; };
-  const sessions = [], ex = new Map(), cur = {}, names = [];
+  const sessions = [], ex = new Map(), cur = {}, names = [], tabs = {};
   let t = 0;
   for (let i = 0; i < v.length; i++) {
     if (cell(i, 1) !== 'Дата') continue;
@@ -530,6 +537,7 @@ function analyse(v) {
     for (let j = bp >= 0 ? bp + 1 : i + 1; j < v.length && cell(j, 1) && cell(j, 1) !== 'Дата' && cell(j, 1) !== 'Задание'; j++) rowsEx.push(j);
     const cols = [];
     for (let c = 2; c < (v[i] || []).length; c++) if (num(cell(i, c)) != null) cols.push(c);
+    tabs[t] = cols.map((c) => t + '|' + num(cell(i, c)));
     for (const c of cols) {
       let minutes = 0;
       for (const j of rowsEx) { const x = num(cell(j, c)); if (x != null) minutes += x; }
@@ -547,7 +555,7 @@ function analyse(v) {
   const seen = new Set();
   const tempo = sessions.filter((r) => r.bpm != null).filter((r) => { const k = r.day + '|' + r.bpm; if (seen.has(k)) return false; seen.add(k); return true; }).map((r, i) => ({i, table: r.table, day: r.day, bpm: r.bpm}));
   const minutes = sessions.reduce((s, r) => s + r.minutes, 0), bpms = tempo.map((r) => r.bpm);
-  return {tempo, ex: [...ex.values()], cur, names, lastTable: t, summary: {
+  return {tempo, ex: [...ex.values()], cur, names, tabs, lastTable: t, summary: {
     minutes, hours: Math.round(minutes / 60 * 10) / 10, pct: Math.round(minutes / 60 / G.goal * 1000) / 10,
     best: bpms.length ? Math.max(...bpms) : null, first: bpms.length ? bpms[0] : null, lastBpm: bpms.length ? bpms[bpms.length - 1] : null,
     days: sessions.filter((r) => r.minutes > 0).length, daysLeft: Math.max(0, Math.ceil((G.goal * 60 - minutes) / G.daily)),
@@ -555,8 +563,19 @@ function analyse(v) {
 }
 let last = null;
 const DAY = () => new Date().getDate();
-const todayKey = () => last && last.cur[last.lastTable + '|' + new Date().getDate()] ? last.lastTable + '|' + new Date().getDate() : '';
-const targetBpm = () => { const tk = todayKey(); return tk && last.cur[tk].bpm ? last.cur[tk].bpm : last && last.summary.lastBpm ? last.summary.lastBpm + 2 : 50; };
+function activeTable() {
+  if (!last) return 1;
+  const o = +store.get('tbl'); if (o >= 1 && o <= last.lastTable) return o;
+  let t = 0; for (let k = 1; k <= last.lastTable; k++) if ((last.tabs[k] || []).some((key) => last.cur[key].minutes > 0)) t = k;
+  if (t) return t;
+  for (let k = 1; k <= last.lastTable; k++) if (last.cur[k + '|' + DAY()]) return k;
+  return 1;
+}
+const todayKey = () => { if (!last) return ''; const k = activeTable() + '|' + DAY(); return last.cur[k] ? k : ''; };
+function prevBpm() { if (!last) return null; const keys = last.tabs[activeTable()] || [], tk = todayKey(), upto = tk ? keys.indexOf(tk) : keys.length; let v = null; for (let i = 0; i < upto; i++) if (last.cur[keys[i]].bpm != null) v = last.cur[keys[i]].bpm; return v; }
+function tempoOverride() { try { const o = JSON.parse(store.get('bpm')); return o && o.d === new Date().toDateString() ? o.v : null; } catch (e) { return null; } }
+const diaryBpm = () => { const tk = todayKey(), p = prevBpm(); return tk && last.cur[tk].bpm ? last.cur[tk].bpm : p ? p + 2 : 50; };
+const targetBpm = () => tempoOverride() || diaryBpm();
 
 /* ---------- сегодня ---------- */
 const P = {ids: [1, 2, 3, 4, 5], work: 8, rest: 2};
@@ -576,16 +595,24 @@ function renderPlan() {
     l.innerHTML = `<input type="checkbox" value="${e.n}"${pp.ids.includes(e.n) ? ' checked' : ''}${P.auto ? ' disabled' : ''}><span class="mini diag">${diagram(e, null, false)}</span><b>${e.n}. ${e.t}</b>${e.n === 3 ? '<span class="tag">упор</span>' : e.n <= 5 ? '<span class="tag wk">неделя 1</span>' : ''}`;
     li.append(l); return li;
   }));
+  const nt = last ? last.lastTable : 1;
+  $('set-tbl').replaceChildren(...Array.from({length: nt}, (_, i) => new Option(`№ ${i + 1}` + (last && last.tabs[i + 1] && last.tabs[i + 1].length ? ` (числа ${last.cur[last.tabs[i + 1][0]].day}–${last.cur[last.tabs[i + 1].at(-1)].day})` : ''), i + 1)));
+  $('set-tbl').value = activeTable();
   $('set-work').value = pp.work; $('set-rest').value = pp.rest; $('set-work').disabled = $('set-rest').disabled = P.auto;
   planTotal();
 }
 function planTotal() {
   const pp = plan(), n = pp.ids.length, tot = n * pp.work + Math.max(0, n - 1) * pp.rest;
-  $('auto-note').textContent = P.auto ? (week1() ? 'Первая неделя: упражнения 1–5. ' : 'После первой недели: упражнения 1–10. ') + `8 минут работы, 2 отдыха, темп дня ${targetBpm()} BPM зафиксирован, минуты и темп записываются сами.` : 'Выключен: упражнения, время и темп выбираешь сам.';
+  $('auto-note').textContent = P.auto ? (week1() ? 'Первая неделя: упражнения 1–5. ' : 'После первой недели: упражнения 1–10. ') + `8 минут работы, 2 отдыха, темп дня ${targetBpm()} BPM на время занятия зафиксирован, минуты и темп записываются сами.` : 'Выключен: упражнения, время и темп выбираешь сам.';
+  $('t-val').textContent = targetBpm();
   $('plan-total').textContent = n ? `Итого ${tot} мин` : 'Выбери хотя бы одно упражнение';
   $('go').disabled = !n;
   renderHero();
 }
+$('set-tbl').addEventListener('change', (e) => { store.set('tbl', e.target.value); store.set('bpm', ''); renderPlan(); renderRem(); });
+const setTempo = (d) => { const v = Math.max(30, Math.min(260, targetBpm() + d)); store.set('bpm', v === diaryBpm() ? '' : JSON.stringify({d: new Date().toDateString(), v})); planTotal(); };
+$('t-dn').addEventListener('click', () => setTempo(-2));
+$('t-up').addEventListener('click', () => setTempo(2));
 $('auto').addEventListener('change', (e) => { P.auto = e.target.checked; store.set('auto', P.auto ? '' : '0'); renderPlan(); });
 $('plan').addEventListener('change', () => { P.ids = [...$('plan').querySelectorAll('input:checked')].map((i) => +i.value); store.set('plan', JSON.stringify(P.ids)); planTotal(); });
 $('set-work').addEventListener('change', (e) => { P.work = +e.target.value; store.set('work', String(P.work)); planTotal(); });
@@ -594,7 +621,7 @@ $('set-rest').addEventListener('change', (e) => { P.rest = +e.target.value; stor
 function renderHero() {
   const pp = plan(), n = pp.ids.length, tk = todayKey(), done = tk ? last.cur[tk].minutes : 0;
   $('h-title').textContent = done > 0 ? `Сегодня уже сыграно ${done} мин` : `Сегодня: ${n} ${plural(n, 'упражнение', 'упражнения', 'упражнений')}, ${n * pp.work + Math.max(0, n - 1) * pp.rest} мин, ${targetBpm()} BPM`;
-  $('h-sub').textContent = last ? (tk && last.cur[tk].bpm ? `Темп дня — ${last.cur[tk].bpm} BPM. ` : last.summary.lastBpm ? `Прошлая запись темпа — ${last.summary.lastBpm} BPM, сегодня +2. ` : 'Стартовый темп — 50 BPM. ') + `Сыграно ${fmt(last.summary.hours)} ч из ${G.goal}.` : 'Первый этап курса — 1000 часов с гитарой.';
+  $('h-sub').textContent = last ? (tempoOverride() ? `Темп дня — ${targetBpm()} BPM, задан вручную. ` : tk && last.cur[tk].bpm ? `Темп дня — ${last.cur[tk].bpm} BPM, из дневника. ` : prevBpm() ? `Прошлая запись темпа — ${prevBpm()} BPM, сегодня +2. ` : 'Стартовый темп — 50 BPM. ') + `Сыграно ${fmt(last.summary.hours)} ч из ${G.goal}.` : 'Первый этап курса — 1000 часов с гитарой.';
   const p = pending(), pm = p ? accMin(p.acc) : 0;
   $('pend').hidden = !pm; $('pend').textContent = pm ? `Сохранить прошлое занятие: ${pm} мин` : '';
   drawNeck();
@@ -733,7 +760,7 @@ function openDone(manual) {
   $('d-list').replaceChildren(...ids.map((n) => { const l = document.createElement('label'); l.innerHTML = `<span>${n}. ${EX[n - 1].t}<small data-now="${n}"></small></span><input type="number" inputmode="numeric" min="0" max="600" data-n="${n}" value="${manual ? '' : Math.round(acc[n] / 60)}" placeholder="мин">`; return l; }));
   const sel = $('d-day'), keys = last ? Object.keys(last.cur) : [];
   sel.replaceChildren(...keys.map((k) => new Option(`Табл. ${last.cur[k].table} · ${last.cur[k].day}-е число`, k)));
-  const tk = todayKey(), nk = last ? `${last.lastTable}|${DAY()}|new` : '';
+  const tk = todayKey(), nk = last ? `${activeTable()}|${DAY()}|new` : '';
   if (keys.length && !tk) sel.prepend(new Option(`Сегодня, ${DAY()}-е число — новый столбец`, nk));
   if (keys.length) sel.value = tk || nk;
   $('d-hint').textContent = !keys.length ? 'Таблица не загрузилась — сохранить сейчас нельзя. Минуты останутся в этом браузере.' : '';
