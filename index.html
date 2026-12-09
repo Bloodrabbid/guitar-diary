@@ -730,15 +730,25 @@ function drawTimer() {
   $('p-time').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   $('p-ring').style.strokeDashoffset = 339.3 * (1 - (S.total ? S.left / S.total : 0));
   $('p-ringbox').classList.toggle('rest', S.phase === 'rest');
-  $('p-phase').textContent = S.phase === 'rest' ? 'Отдых' : 'Работа';
+  $('p-phase').textContent = S.cd > 0 ? 'Приготовься' : S.phase === 'rest' ? 'Отдых' : 'Работа';
+  if (S.cd > 0) $('p-time').textContent = Math.ceil(S.cd);
   $('p-bpm').textContent = M.bpm;
   if (S.phase === 'work' && S.run) { const c = CUES[Math.floor((S.total - S.left) / (FAST ? 1.5 : 45)) % CUES.length]; if ($('p-cue').textContent !== c) $('p-cue').textContent = c; }
   $('p-go').textContent = S.run ? 'Пауза' : S.left < S.total ? 'Продолжить' : 'Старт';
 }
+const READY = FAST ? 1 : 3;
+function countIn() {
+  S.cd = READY; S.cdShown = 0; mStop();
+  const e = curEx(), st = e.seq[0];
+  $('p-diag').innerHTML = diagram(e, 0, true);
+  $('p-step').textContent = `Поставь руки: ${st[0]}-я струна, ${st[1] ? st[1] + '-й лад' : 'открытая'}.`;
+  drawTimer();
+}
 async function setRun(on) {
-  S.run = on; S.ts = performance.now();
-  if (on && S.phase === 'work') mStart(curEx()); else mStop();
-  if (on) { unlock(); try { wake = await navigator.wakeLock.request('screen'); } catch (e) {} } else { try { wake && wake.release(); } catch (e) {} wake = null; }
+  S.run = on; S.ts = performance.now(); S.cd = 0;
+  if (on) { unlock(); ctx(); }
+  if (on && S.phase === 'work') countIn(); else mStop();
+  if (on) { try { wake = await navigator.wakeLock.request('screen'); } catch (e) {} } else { try { wake && wake.release(); } catch (e) {} wake = null; }
   drawTimer();
 }
 function keep() { if (S && !S.manual) store.set('pending', accMin(S.acc) || Object.keys(S.acc).length ? JSON.stringify({acc: S.acc, bpm: M.bpm}) : ''); }
@@ -750,11 +760,18 @@ function advance(skip) {
     if (!skip && restSec() > 0) { setPhase('rest'); mStop(); $('p-step').textContent = `Отдых. Встряхни кисти. Дальше: ${S.vars && S.vars[S.i + 1] != null ? EX[S.ids[S.i + 1] - 1].vars[S.vars[S.i + 1]].name : EX[S.ids[S.i + 1] - 1].t}.`; drawTimer(); return; }
   } else if (!skip) chime();
   S.i++; setPhase('work'); renderEx();
-  if (S.run) mStart(curEx());
+  if (S.run) countIn();
 }
 setInterval(() => {
   if (!S || !S.run) return;
   const now = performance.now(), dt = (now - S.ts) / 1000; S.ts = now;
+  if (S.cd > 0) {
+    const n = Math.ceil(S.cd);
+    if (n !== S.cdShown) { S.cdShown = n; try { click(ac.currentTime + .01, false); } catch (e) {} }
+    S.cd -= dt;
+    if (S.cd <= 0) { S.cd = 0; mStart(curEx()); }
+    drawTimer(); return;
+  }
   S.left -= dt;
   if (S.phase === 'work') { const id = S.ids[S.i]; S.acc[id] = (S.acc[id] || 0) + dt; }
   if (now - S.saved > 4000) { S.saved = now; keep(); }
