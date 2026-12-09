@@ -203,7 +203,8 @@ details p{color:var(--mut);font-size:14px;max-width:68ch;margin-top:8px}
     <h1 id="h-title">Сегодня: занятие по плану</h1>
     <p class="sub" id="h-sub">Первый этап курса — 1000 часов с гитарой.</p>
     <div class="hero-cta">
-      <button class="btn" id="go"><svg class="ic"><use href="#i-play"/></svg>Начать занятие</button>
+      <button class="btn" id="go"><svg class="ic"><use href="#i-play"/></svg><span id="go-t">Начать занятие</span></button>
+      <button class="btn ghost" id="restart" hidden>Начать с нуля</button>
       <button class="btn ghost" id="manual">Записать вручную</button>
       <button class="pend" id="pend" hidden></button>
     </div>
@@ -223,6 +224,7 @@ details p{color:var(--mut);font-size:14px;max-width:68ch;margin-top:8px}
         <div class="setrow">
           <label>Работа <select id="set-work"><option>5</option><option>8</option><option>10</option><option>15</option></select> мин</label>
           <label>Отдых <select id="set-rest"><option>0</option><option>1</option><option>2</option><option>3</option></select> мин</label>
+          <label>Начать с <select id="from"></select></label>
           <span id="plan-total"></span>
         </div>
       </div>
@@ -331,6 +333,7 @@ details p{color:var(--mut);font-size:14px;max-width:68ch;margin-top:8px}
       <p class="note" id="d-hint"></p>
       <div class="acts" style="margin-top:12px"><button class="btn" id="d-save" type="submit">Сохранить в дневник</button><button class="btn ghost" id="d-drop" type="button">Не сохранять</button><span class="msg" id="d-msg" role="status"></span></div>
     </form>
+    <div class="acts" id="d-more" style="margin-top:14px" hidden><button class="btn ghost" id="d-cont" type="button"></button></div>
     <ul class="after" id="d-after" hidden><li>Протри струны щёткой и тряпочкой с WD-40.</li><li>Убери гитару в кейс — не к батарее и не к стене.</li><li id="d-after-str"></li></ul>
   </div>
 </div></dialog>
@@ -602,6 +605,11 @@ P.work = +store.get('work') || 8; P.rest = store.get('rest') === '' ? 2 : +store
 P.auto = store.get('auto') !== '0';
 const week1 = () => !last || last.summary.days < 7;
 const plan = () => P.auto ? {ids: week1() ? [1, 2, 3, 4, 4] : [1, 2, 3, 4, 4, 5, 6, 7, 8, 9], work: 8, rest: 2} : {ids: P.ids, work: P.work, rest: P.rest};
+const slotVars = (ids) => ids.map((n, i) => EX[n - 1].vars ? (ids.indexOf(n) === i ? 0 : 1) : null);
+const slotName = (ids, vars, i) => { const e = EX[ids[i] - 1]; return `${e.n}. ${vars && vars[i] != null ? e.vars[vars[i]].name : e.t}`; };
+const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const planSlots = () => { const ids = plan().ids.slice().sort((a, b) => a - b); return {ids, vars: P.auto ? slotVars(ids) : null}; };
+function getResume() { try { const o = JSON.parse(store.get('resume')); return o && o.d === new Date().toDateString() && Array.isArray(o.ids) && o.i < o.ids.length && o.ids.every((n) => EX[n - 1]) ? o : null; } catch (e) { return null; } }
 const pending = () => { try { return JSON.parse(store.get('pending')) || null; } catch (e) { return null; } };
 const accMin = (acc) => Object.values(acc || {}).reduce((s, x) => s + Math.round(x / 60), 0);
 
@@ -622,11 +630,15 @@ function renderPlan() {
 function planTotal() {
   const pp = plan(), n = pp.ids.length, tot = n * pp.work + Math.max(0, n - 1) * pp.rest;
   $('auto-note').textContent = P.auto ? (week1() ? 'Первая неделя: упражнения 1–3, затем треугольник и квадрат отдельно. ' : 'После первой недели: упражнения 1–9, треугольник и квадрат отдельно. ') + `8 минут работы, 2 отдыха, темп дня ${targetBpm()} BPM на время занятия зафиксирован, минуты и темп записываются сами.` : 'Выключен: упражнения, время и темп выбираешь сам.';
+  const sl = planSlots(), fromSel = $('from'), keepFrom = +fromSel.value || 0;
+  fromSel.replaceChildren(...sl.ids.map((_, i) => new Option(slotName(sl.ids, sl.vars, i), i)));
+  fromSel.value = keepFrom < sl.ids.length ? keepFrom : 0;
   $('t-val').textContent = targetBpm();
   $('plan-total').textContent = n ? `Итого ${tot} мин` : 'Выбери хотя бы одно упражнение';
   $('go').disabled = !n;
   renderHero();
 }
+$('from').addEventListener('change', () => { store.set('resume', ''); renderHero(); });
 $('set-tbl').addEventListener('change', (e) => { store.set('tbl', e.target.value); store.set('bpm', ''); renderPlan(); renderRem(); });
 const setTempo = (d) => { const v = Math.max(30, Math.min(260, targetBpm() + d)); store.set('bpm', v === diaryBpm() ? '' : JSON.stringify({d: new Date().toDateString(), v})); planTotal(); };
 $('t-dn').addEventListener('click', () => setTempo(-2));
@@ -640,6 +652,9 @@ function renderHero() {
   const pp = plan(), n = pp.ids.length, tk = todayKey(), done = tk ? last.cur[tk].minutes : 0;
   $('h-title').textContent = done > 0 ? `Сегодня уже сыграно ${done} мин` : `Сегодня: ${n} ${plural(n, 'упражнение', 'упражнения', 'упражнений')}, ${n * pp.work + Math.max(0, n - 1) * pp.rest} мин, ${targetBpm()} BPM`;
   $('h-sub').textContent = last ? (tempoOverride() ? `Темп дня — ${targetBpm()} BPM, задан вручную. ` : tk && last.cur[tk].bpm ? `Темп дня — ${last.cur[tk].bpm} BPM, из дневника. ` : prevBpm() ? `Прошлая запись темпа — ${prevBpm()} BPM, сегодня +2. ` : 'Стартовый темп — 50 BPM. ') + `Сыграно ${fmt(last.summary.hours)} ч из ${G.goal}.` : 'Первый этап курса — 1000 часов с гитарой.';
+  const rs = getResume();
+  $('go-t').textContent = rs ? `Продолжить: ${slotName(rs.ids, rs.vars, rs.i)}` + (rs.left ? ` · осталось ${mmss(rs.left)}` : '') : (+$('from').value ? `Начать с ${+$('from').value + 1}-го упражнения` : 'Начать занятие');
+  $('restart').hidden = !rs;
   const p = pending(), pm = p ? accMin(p.acc) : 0;
   $('pend').hidden = !pm; $('pend').textContent = pm ? `Сохранить прошлое занятие: ${pm} мин` : '';
   drawNeck();
@@ -688,11 +703,12 @@ $('exgrid').addEventListener('click', (ev) => { const b = ev.target.closest('.ex
 let S = null, wake = null;
 const CUES = ['Темп дня зафиксирован. Играй ровно под метроном.', 'Постановка: кисть расслаблена, большой палец за грифом.', 'Чистота: каждая нота звучит без дребезга?', 'Пальцы низко над ладами.', 'Без импровизации — только это упражнение.', 'Плечи опущены, дыши ровно.'];
 const pl = $('pl');
-function startSession(ids, course) {
+function startSession(ids, course, at) {
   const p = pending();
-  S = {course: !!course, vars: course ? ids.map((n, i) => EX[n - 1].vars ? (ids.indexOf(n) === i ? 0 : 1) : null) : null, ids, i: 0, phase: 'work', left: 0, total: 0, acc: p ? p.acc : {}, run: false, ts: 0, saved: 0};
+  S = {course: !!course, plan: !!at, vars: course ? slotVars(ids) : null, ids, i: at ? at.i : 0, phase: 'work', left: 0, total: 0, acc: p ? p.acc : {}, run: false, ts: 0, saved: 0};
   M.bpm = course ? targetBpm() : p && p.bpm ? p.bpm : targetBpm();
   setPhase('work');
+  if (at && at.left > 0 && at.left < S.total) S.left = at.left;
   $('p-live').hidden = false; $('p-done').hidden = true;
   renderEx(); if (!pl.open) pl.showModal();
 }
@@ -751,12 +767,18 @@ async function setRun(on) {
   if (on) { try { wake = await navigator.wakeLock.request('screen'); } catch (e) {} } else { try { wake && wake.release(); } catch (e) {} wake = null; }
   drawTimer();
 }
-function keep() { if (S && !S.manual) store.set('pending', accMin(S.acc) || Object.keys(S.acc).length ? JSON.stringify({acc: S.acc, bpm: M.bpm}) : ''); }
+function keep() {
+  if (!S || S.manual) return;
+  store.set('pending', accMin(S.acc) || Object.keys(S.acc).length ? JSON.stringify({acc: S.acc, bpm: M.bpm}) : '');
+  if (!S.plan) return;
+  const rest = S.phase === 'rest', i = rest ? S.i + 1 : S.i;
+  store.set('resume', !S.complete && i < S.ids.length ? JSON.stringify({d: new Date().toDateString(), ids: S.ids, vars: S.vars, course: S.course, i, left: rest ? 0 : Math.ceil(S.left)}) : '');
+}
 function advance(skip) {
   const lastOne = S.i >= S.ids.length - 1;
   if (S.phase === 'work') {
     if (!skip) chime();
-    if (lastOne) return finish();
+    if (lastOne) { S.complete = true; return finish(); }
     if (!skip && restSec() > 0) { setPhase('rest'); mStop(); $('p-step').textContent = `Отдых. Встряхни кисти. Дальше: ${S.vars && S.vars[S.i + 1] != null ? EX[S.ids[S.i + 1] - 1].vars[S.vars[S.i + 1]].name : EX[S.ids[S.i + 1] - 1].t}.`; drawTimer(); return; }
   } else if (!skip) chime();
   S.i++; setPhase('work'); renderEx();
@@ -785,7 +807,9 @@ $('b-up').addEventListener('click', () => { M.bpm = Math.min(260, M.bpm + 2); dr
 function closePlayer() { if (S) { setRun(false); keep(); } S = null; if (pl.open) pl.close(); renderHero(); }
 $('p-x').addEventListener('click', closePlayer);
 pl.addEventListener('cancel', (e) => { e.preventDefault(); closePlayer(); });
-$('go').addEventListener('click', () => startSession(plan().ids.slice().sort((a, b) => a - b), P.auto));
+$('go').addEventListener('click', () => { const rs = getResume(); if (rs) return startSession(rs.ids, rs.course, rs); startSession(planSlots().ids, P.auto, {i: +$('from').value || 0, left: 0}); });
+$('restart').addEventListener('click', () => { store.set('resume', ''); $('from').value = 0; startSession(planSlots().ids, P.auto, {i: 0, left: 0}); });
+$('d-cont').addEventListener('click', () => { const rs = getResume(); if (rs) startSession(rs.ids, rs.course, rs); });
 
 /* ---------- итоги и запись ---------- */
 function finish() { const auto = S.course && store.get('pin') && last && accMin(S.acc) > 0; setRun(false); keep(); openDone(false); if (auto) $('d-form').requestSubmit(); }
@@ -808,6 +832,9 @@ function openDone(manual) {
   $('d-msg').textContent = ''; $('d-msg').className = 'msg';
   $('d-save').disabled = !keys.length;
   $('d-drop').textContent = manual ? 'Отмена' : 'Не сохранять';
+  const rs = manual ? null : getResume();
+  $('d-more').hidden = !rs;
+  if (rs) $('d-cont').textContent = `Продолжить занятие: ${slotName(rs.ids, rs.vars, rs.i)}` + (rs.left ? ` · осталось ${mmss(rs.left)}` : '');
   showNow();
   if (!pl.open) pl.showModal();
 }
