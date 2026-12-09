@@ -103,7 +103,7 @@ a{color:inherit}
 .big{font-size:38px;line-height:1.1;margin:4px 0;white-space:nowrap}
 .big small{font:400 15px Onest,sans-serif;color:var(--mut);margin-left:5px}
 .note{color:var(--mut);font-size:14px}
-.chart{position:relative;min-height:260px}
+.chart{position:relative}
 .chart svg{display:block;overflow:visible}
 .chart text{font:13px Onest,sans-serif;fill:var(--mut)}
 .chart .val{fill:var(--ink)}
@@ -251,14 +251,14 @@ details p{color:var(--mut);font-size:14px;max-width:68ch;margin-top:8px}
     <p class="mut">Данные из <a id="sheet-link" href="#">Google-таблицы</a>, лист «Табличка»<span id="stamp"></span>.</p>
     <div class="kpis">
       <div class="card"><div class="lab">Часов с гитарой</div><div class="big num"><span id="k-hours">—</span><small>из 1000</small></div><div class="bar"><span id="k-bar"></span></div><p class="note">Пройдено <span id="k-pct">—</span>%</p></div>
-      <div class="card"><div class="lab">Лучший темп</div><div class="big num"><span id="k-best">—</span><small>BPM</small></div><p class="note">Первая запись — <span id="k-first">—</span> BPM</p></div>
+      <div class="card"><div class="lab">Лучший темп</div><div class="big num"><span id="k-best">—</span><small>BPM</small></div><p class="note" id="k-first-note"></p></div>
       <div class="card"><div class="lab">Дней с записанными минутами</div><div class="big num"><span id="k-days">—</span></div><p class="note">При 100 мин в день до цели ещё <span id="k-left">—</span> дн.</p></div>
       <div class="card"><div class="lab">До замены струн</div><div class="big num"><span id="k-str">—</span><small>ч</small></div><p class="note">Меняем каждые 40 ч игры</p></div>
     </div>
   </div>
   <div class="sec">
-    <h2>Темп: каждая точка — запись в строке BPM</h2>
-    <p class="mut">Подписи снизу — число месяца. Месяц в таблице не указан, поэтому таблицы разделены пунктиром.</p>
+    <h2>Темп по дням</h2>
+    <p class="mut" id="tempo-note">Каждая точка — день, за который записаны минуты и темп. Подписи снизу — число месяца.</p>
     <div class="chart" id="tempo"></div>
   </div>
   <div class="sec">
@@ -285,7 +285,7 @@ details p{color:var(--mut);font-size:14px;max-width:68ch;margin-top:8px}
       <ul><li>Гитара — к мастеру на доводку: лёгкость игры и строй.</li><li>Струны Ernie Ball 9–42, замена каждые 40 ч или когда плывёт строй.</li><li>Медиаторы: Chicken Picks Light 2,2 мм, запасной Dunlop 2 мм, для акустики Tortex 0,73 мм.</li><li>Уход: щётка для струн, 2 мягкие тряпочки, полироль, лимонное масло.</li><li>SSD на 2–4 ТБ под библиотеки, Cubase, Neural, Tone3000, Superior Drummer.</li><li>Интерфейс: 44,1 кГц / 24 бит, буфер 256, при задержке 128.</li></ul></div>
   </div>
   <details style="margin-top:20px"><summary>Откуда цифры</summary>
-    <p>Минуты — сумма заполненных ячеек упражнений в каждой таблице листа «Табличка», темп — строка BPM (знак «/» перед числом не учитывается). Если пара «число — темп» скопирована в следующую таблицу, она считается один раз. Часы = минуты ÷ 60. Таймер занятия считает только время работы, без отдыха и пауз, и округляет до минут.</p></details>
+    <p>Минуты — сумма заполненных ячеек упражнений в каждой таблице листа «Табличка», темп — строка BPM за те дни, где записаны минуты (числа в строке BPM без минут считаются планом, а не записью). Часы = минуты ÷ 60. Таймер занятия считает только время работы, без отдыха и пауз, и округляет до минут.</p></details>
 </div></section>
 </main>
 
@@ -553,7 +553,7 @@ function analyse(v) {
     }
   }
   const seen = new Set();
-  const tempo = sessions.filter((r) => r.bpm != null).filter((r) => { const k = r.day + '|' + r.bpm; if (seen.has(k)) return false; seen.add(k); return true; }).map((r, i) => ({i, table: r.table, day: r.day, bpm: r.bpm}));
+  const tempo = sessions.filter((r) => r.bpm != null && r.minutes > 0).filter((r) => { const k = r.day + '|' + r.bpm; if (seen.has(k)) return false; seen.add(k); return true; }).map((r, i) => ({i, table: r.table, day: r.day, bpm: r.bpm}));
   const minutes = sessions.reduce((s, r) => s + r.minutes, 0), bpms = tempo.map((r) => r.bpm);
   return {tempo, ex: [...ex.values()], cur, names, tabs, lastTable: t, summary: {
     minutes, hours: Math.round(minutes / 60 * 10) / 10, pct: Math.round(minutes / 60 / G.goal * 1000) / 10,
@@ -812,8 +812,8 @@ function el(tag, attrs, text) { const e = document.createElementNS(NS, tag); for
 function renderProgress() {
   const s = last.summary;
   $('k-hours').textContent = fmt(s.hours); $('k-pct').textContent = fmt(s.pct); $('k-bar').style.width = Math.min(100, Math.max(s.pct > 0 ? 1 : 0, s.pct)) + '%';
-  $('k-best').textContent = fmt(s.best); $('k-first').textContent = fmt(s.first); $('k-days').textContent = fmt(s.days); $('k-left').textContent = fmt(s.daysLeft); $('k-str').textContent = fmt(s.toStrings);
-  $('p-head').textContent = s.minutes > 0 ? `Сыграно ${fmt(s.hours)} ч из ${G.goal}, лучший темп — ${fmt(s.best)} BPM` : `Минуты пока не записаны. Лучший темп в дневнике — ${fmt(s.best)} BPM`;
+  $('k-best').textContent = fmt(s.best); $('k-first-note').textContent = s.first ? `Первая запись — ${s.first} BPM` : 'Появится после первого записанного занятия'; $('k-days').textContent = fmt(s.days); $('k-left').textContent = fmt(s.daysLeft); $('k-str').textContent = fmt(s.toStrings);
+  $('p-head').textContent = s.minutes > 0 ? `Сыграно ${fmt(s.hours)} ч из ${G.goal}` + (s.best ? `, лучший темп — ${s.best} BPM` : '') : 'Пока ничего не записано';
   $('ex-note').textContent = s.minutes > 0 ? 'Сумма минут по всем таблицам.' : 'Пока пусто. Минуты появятся после первого сохранённого занятия.';
   const max = Math.max(0, ...last.ex.map((r) => r.minutes));
   $('bars').replaceChildren(...last.ex.map((r) => { const li = document.createElement('li'), n = document.createElement('span'), b = document.createElement('div'), f = document.createElement('span'), v = document.createElement('span'); n.textContent = `${r.n}. ${EX[r.n - 1] ? EX[r.n - 1].t : r.exercise}`; b.className = 'b'; f.style.width = max ? r.minutes / max * 100 + '%' : '0'; b.append(f); v.className = 'v'; v.textContent = r.minutes || '0'; li.append(n, b, v); return li; }));
@@ -823,7 +823,7 @@ function renderTempo() {
   const box = $('tempo'), d = last ? last.tempo : [];
   if (!box.clientWidth) return;
   box.replaceChildren();
-  if (!d.length) { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'Темп пока не записан — строка BPM пустая.'; box.append(p); return; }
+  if (!d.length) { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'График появится после первого записанного занятия. Темп считается записью, когда за этот день есть минуты.'; box.append(p); return; }
   const W = Math.max(280, box.clientWidth), H = 260, m = {t: 30, r: 12, b: 46, l: 36}, step = (W - m.l - m.r) / d.length, x = (i) => m.l + step * (i + .5);
   const maxV = Math.max(...d.map((r) => r.bpm)), top = Math.ceil(maxV * 1.12 / 50) * 50, y = (v) => H - m.b - v / top * (H - m.t - m.b);
   const svg = el('svg', {width: W, height: H, role: 'img', 'aria-label': `Темп по записям: от ${d[0].bpm} до ${maxV} BPM`});
