@@ -1,0 +1,26 @@
+{
+  "sessions": {
+    "title": "Дни: темп и минуты",
+    "source": {
+      "kind": "call",
+      "connector": "Google Sheets",
+      "tool": "get_values",
+      "args": {
+        "spreadsheetId": "1qSNBS_hpPqTYrvfVDCcELFvq_escSsL9Ed9kxkhP0kY",
+        "range": "Табличка!A1:Z200"
+      }
+    }
+  },
+  "ex": {
+    "title": "Минуты по упражнениям",
+    "source": {
+      "kind": "call",
+      "connector": "Google Sheets",
+      "tool": "get_values",
+      "args": {
+        "spreadsheetId": "1qSNBS_hpPqTYrvfVDCcELFvq_escSsL9Ed9kxkhP0kY",
+        "range": "Табличка!A1:Z200"
+      }
+    }
+  }
+}

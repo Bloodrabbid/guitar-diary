@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Дневник гитариста</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&family=PT+Serif&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#17181a;--mut:#62666d;--panel:#f6f7f8;--line:#e3e5e8;--acc:#0d7680;--grid:#eceef0}
+@media (prefers-color-scheme:dark){:root{--bg:#121314;--ink:#eceef0;--mut:#9aa0a6;--panel:#1b1c1e;--line:#2c2e31;--acc:#3fb3bd;--grid:#26282b}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px);display:grid;gap:36px}
+h1{font:400 clamp(32px,5vw,44px)/1.1 "PT Serif",Georgia,serif;margin:0}
+.take{font-size:20px;line-height:1.35;margin:10px 0 0;max-width:60ch}
+.take b{font-weight:500}
+.sub{color:var(--mut);font-size:14px;margin:6px 0 0}
+.sub a{color:inherit}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;min-width:0}
+.lab{color:var(--mut);font-size:13px}
+.big{font:400 36px/1.1 "PT Serif",Georgia,serif;font-variant-numeric:tabular-nums;margin:6px 0;white-space:nowrap}
+.big small{font:400 15px Onest,sans-serif;color:var(--mut);margin-left:4px}
+.note{color:var(--mut);font-size:13px;margin:0}
+.bar{height:6px;border-radius:3px;background:var(--grid);overflow:hidden;margin:10px 0 8px}
+.bar span{display:block;height:100%;background:var(--acc);border-radius:3px;width:0}
+h2{font-size:20px;font-weight:500;margin:0 0 4px}
+section>.note{margin-bottom:14px}
+.chart{position:relative;min-height:260px}
+.chart svg{display:block;overflow:visible}
+.chart text{font-size:12px;fill:var(--mut);font-family:Onest,sans-serif}
+.chart .val{fill:var(--ink)}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:6px;padding:6px 10px;font-size:13px;white-space:nowrap}
+.ex{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.ex li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 3.5em;gap:10px;align-items:center}
+.ex .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ex .n i{font-style:normal;color:var(--mut);display:inline-block;width:1.7em;font-variant-numeric:tabular-nums}
+.ex .off{color:var(--mut)}
+.ex .b{height:8px;border-radius:4px;background:var(--grid);overflow:hidden}
+.ex .b span{display:block;height:100%;background:var(--acc);border-radius:4px}
+.ex .v{text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
+@media (max-width:600px){.ex li{grid-template-columns:minmax(0,1fr) 28% 2em}.ex .n{white-space:normal;line-height:1.3}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.cols h3{font-size:16px;font-weight:500;margin:0 0 8px}
+.cols ol,.cols ul{margin:0;padding-left:1.2em;display:grid;gap:6px}
+.cols p{margin:0 0 8px}
+.err{border:1px solid var(--line);border-radius:8px;padding:14px 16px;color:var(--ink)}
+details summary{cursor:pointer;color:var(--mut)}
+details p{color:var(--mut);font-size:14px;max-width:68ch}
+.empty{color:var(--mut);margin:0;padding:12px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Дневник гитариста</h1>
+    <p class="take" id="take">Загружаю дневник…</p>
+    <p class="sub">Первый этап курса: <span class="k-goal"></span> часов с гитарой. Данные берутся из <a id="sheet-link" href="#">Google-таблицы</a> при каждом открытии страницы<span id="stamp"></span>.</p>
+  </header>
+
+  <div class="err" id="err" hidden></div>
+
+  <section class="kpis" aria-label="Итоги">
+    <div class="card">
+      <div class="lab">Часов с гитарой</div>
+      <div class="big"><span id="k-hours">—</span><small>из <span class="k-goal"></span></small></div>
+      <div class="bar"><span id="k-bar"></span></div>
+      <p class="note">Пройдено <span id="k-pct">—</span>%</p>
+    </div>
+    <div class="card">
+      <div class="lab">Лучший темп</div>
+      <div class="big"><span id="k-best">—</span><small>BPM</small></div>
+      <p class="note">Первая запись — <span id="k-first">—</span> BPM</p>
+    </div>
+    <div class="card">
+      <div class="lab">Дней с записанными минутами</div>
+      <div class="big"><span id="k-days">—</span></div>
+      <p class="note">При <span class="k-daily"></span> мин в день до цели ещё <span id="k-left">—</span> дн.</p>
+    </div>
+    <div class="card">
+      <div class="lab">До замены струн</div>
+      <div class="big"><span id="k-str">—</span><small>ч</small></div>
+      <p class="note">Меняем каждые <span class="k-strh"></span> ч игры</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Темп растёт: каждая точка — запись в строке BPM</h2>
+    <p class="note">Подписи снизу — число месяца. Месяц в таблице не указан, поэтому таблицы разделены пунктиром: между ними мог пройти любой срок.</p>
+    <div class="chart" id="tempo"></div>
+  </section>
+
+  <section>
+    <h2>Минуты по упражнениям</h2>
+    <p class="note" id="ex-note">Сумма минут по всем таблицам. Первые пять — задание первой недели, упор на третье.</p>
+    <ul class="ex" id="ex"></ul>
+  </section>
+
+  <section class="cols">
+    <div class="card">
+      <h3>Как устроено занятие</h3>
+      <p><span class="k-daily"></span> минут = 10 упражнений по 10 минут: 8 работаешь, 2 отдыхаешь.</p>
+      <ol>
+        <li>Первая неделя — упражнения 1–5. Старт 50 BPM, каждый день +2 BPM.</li>
+        <li>В свободные ячейки записываешь минуты на каждое упражнение.</li>
+        <li>Больше внимания упражнению 3 — «Змейка / легато».</li>
+        <li>Держишь заданный темп, без импровизации, следишь за постановкой руки и чистотой нот.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Правила</h3>
+      <ol>
+        <li>Скорость интересна в последнюю очередь.</li>
+        <li>Главное — качество на низкой скорости.</li>
+        <li>Лень — первый враг.</li>
+        <li>Перед занятием мыть руки с мылом.</li>
+        <li>Спиртное и гитара несовместимы.</li>
+        <li>Гитару не ставить у батареи и не прислонять к стене.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Оснащение</h3>
+      <ul>
+        <li>Гитара — к мастеру на доводку: лёгкость игры и строй.</li>
+        <li>Струны Ernie Ball 9–42, замена каждые <span class="k-strh"></span> ч или когда плывёт строй.</li>
+        <li>Медиаторы: Chicken Picks Light 2,2 мм, запасной Dunlop 2 мм, для акустики Tortex 0,73 мм.</li>
+        <li>Уход: щётка для струн, 2 мягкие тряпочки, полироль, лимонное масло.</li>
+        <li>SSD на 2–4 ТБ под библиотеки, Cubase, Neural, Tone3000, Superior Drummer.</li>
+        <li>Интерфейс: 44,1 кГц / 24 бит, буфер 256, при задержке 128.</li>
+      </ul>
+    </div>
+  </section>
+
+  <details>
+    <summary>Откуда цифры</summary>
+    <p>Минуты — сумма заполненных ячеек упражнений в каждой таблице листа «Табличка», темп — строка BPM (знак «/» перед числом не учитывается). Если одна и та же пара «число — темп» скопирована в следующую таблицу, она считается один раз. Часы = минуты ÷ 60. Цель, минуты в день и срок замены струн взяты из курса.</p>
+  </details>
+</div>
+
+<script>
+{
+const SHEET_ID = '1qSNBS_hpPqTYrvfVDCcELFvq_escSsL9Ed9kxkhP0kY';
+const GID = '209819610';
+const G = {goal: 1000, daily: 100, str: 40};
+const $ = (id) => document.getElementById(id);
+const fmt = (x) => x == null ? '—' : String(x).replace('.', ',');
+const setAll = (cls, v) => document.querySelectorAll('.' + cls).forEach((e) => { e.textContent = v; });
+setAll('k-goal', G.goal); setAll('k-daily', G.daily); setAll('k-strh', G.str);
+$('sheet-link').href = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${GID}`;
+
+function parseCSV(text) {
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+      else cur += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cur); cur = ''; }
+    else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+    else if (ch !== '\r') cur += ch;
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+
+function analyse(v) {
+  const cell = (r, c) => String(((v[r] || [])[c]) ?? '').trim();
+  const num = (s) => { const m = String(s).replace(',', '.').match(/-?\d+(\.\d+)?/); return m ? +m[0] : null; };
+  const sessions = [], ex = new Map();
+  let t = 0;
+  for (let i = 0; i < v.length; i++) {
+    if (cell(i, 1) !== 'Дата') continue;
+    t++;
+    const bp = cell(i + 1, 1) === 'BPM' ? i + 1 : -1;
+    const rowsEx = [];
+    for (let j = bp >= 0 ? bp + 1 : i + 1; j < v.length && cell(j, 1) && cell(j, 1) !== 'Дата' && cell(j, 1) !== 'Задание'; j++) rowsEx.push(j);
+    const cols = [];
+    for (let c = 2; c < (v[i] || []).length; c++) if (num(cell(i, c)) != null) cols.push(c);
+    for (const c of cols) {
+      let minutes = 0;
+      for (const j of rowsEx) { const x = num(cell(j, c)); if (x != null) minutes += x; }
+      sessions.push({table: t, day: num(cell(i, c)), bpm: bp >= 0 ? num(cell(bp, c)) : null, minutes});
+    }
+    for (const j of rowsEx) {
+      const name = cell(j, 1);
+      if (!ex.has(name)) ex.set(name, {n: ex.size + 1, exercise: name, minutes: 0});
+      for (const c of cols) { const x = num(cell(j, c)); if (x != null) ex.get(name).minutes += x; }
+    }
+  }
+  const seen = new Set();
+  const tempo = sessions.filter((r) => r.bpm != null)
+    .filter((r) => { const k = r.day + '|' + r.bpm; if (seen.has(k)) return false; seen.add(k); return true; })
+    .map((r, i) => ({i, table: r.table, day: r.day, bpm: r.bpm}));
+  const minutes = sessions.reduce((s, r) => s + r.minutes, 0);
+  const bpms = tempo.map((r) => r.bpm);
+  const summary = {
+    minutes,
+    hours: Math.round(minutes / 60 * 10) / 10,
+    pct: Math.round(minutes / 60 / G.goal * 1000) / 10,
+    best: bpms.length ? Math.max(...bpms) : null,
+    first: bpms.length ? bpms[0] : null,
+    days: sessions.filter((r) => r.minutes > 0).length,
+    daysLeft: Math.max(0, Math.ceil((G.goal * 60 - minutes) / G.daily)),
+    toStrings: Math.round((G.str - (minutes / 60) % G.str) * 10) / 10
+  };
+  return {sessions, tempo, ex: [...ex.values()], summary};
+}
+
+function renderSummary(s) {
+  $('take').textContent = s.minutes > 0
+    ? `Сыграно ${fmt(s.hours)} ч из ${G.goal}, лучший темп — ${fmt(s.best)} BPM.`
+    : `Минуты пока не записаны, так что часы стоят на нуле. Лучший темп в дневнике — ${fmt(s.best)} BPM.`;
+  $('k-hours').textContent = fmt(s.hours);
+  $('k-pct').textContent = fmt(s.pct);
+  $('k-bar').style.width = Math.min(100, Math.max(s.pct > 0 ? 1 : 0, s.pct)) + '%';
+  $('k-best').textContent = fmt(s.best);
+  $('k-first').textContent = fmt(s.first);
+  $('k-days').textContent = fmt(s.days);
+  $('k-left').textContent = fmt(s.daysLeft);
+  $('k-str').textContent = fmt(s.toStrings);
+  $('ex-note').textContent = s.minutes > 0
+    ? 'Сумма минут по всем таблицам. Первые пять — задание первой недели, упор на третье.'
+    : 'Пока пусто. Записывай минуты в ячейку на пересечении упражнения и дня — столбики появятся сами.';
+}
+
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function renderTempo(d) {
+  const box = $('tempo');
+  box.replaceChildren();
+  if (!d.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'Темп пока не записан — строка BPM пустая.'; box.append(p); return; }
+  const W = Math.max(280, box.clientWidth), H = 260, m = {t: 30, r: 12, b: 46, l: 36};
+  const n = d.length, step = (W - m.l - m.r) / n;
+  const x = (i) => m.l + step * (i + 0.5);
+  const maxV = Math.max(...d.map((r) => r.bpm));
+  const top = Math.ceil(maxV * 1.12 / 50) * 50;
+  const y = (v) => H - m.b - (v / top) * (H - m.t - m.b);
+  const svg = el('svg', {width: W, height: H, role: 'img', 'aria-label': `Темп по записям: от ${d[0].bpm} до ${maxV} BPM`});
+  for (let v = 0; v <= top; v += top / 4) {
+    svg.append(el('line', {x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: 'var(--grid)'}));
+    svg.append(el('text', {x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end'}, Math.round(v)));
+  }
+  const groups = [];
+  d.forEach((r) => { const g = groups[groups.length - 1]; if (g && g.t === r.table) g.rows.push(r); else groups.push({t: r.table, rows: [r]}); });
+  groups.forEach((g, gi) => {
+    if (gi > 0) {
+      const xs = x(g.rows[0].i) - step / 2;
+      svg.append(el('line', {x1: xs, x2: xs, y1: m.t - 14, y2: H - m.b, stroke: 'var(--mut)', 'stroke-dasharray': '3 3', opacity: .5}));
+      const a = groups[gi - 1].rows.at(-1), b = g.rows[0];
+      svg.append(el('line', {x1: x(a.i), y1: y(a.bpm), x2: x(b.i), y2: y(b.bpm), stroke: 'var(--acc)', 'stroke-width': 1.5, 'stroke-dasharray': '2 4', opacity: .6}));
+    }
+    svg.append(el('path', {d: g.rows.map((r, k) => (k ? 'L' : 'M') + x(r.i) + ',' + y(r.bpm)).join(''), fill: 'none', stroke: 'var(--acc)', 'stroke-width': 2}));
+    svg.append(el('text', {x: x(g.rows[0].i), y: H - 8, 'text-anchor': step < 34 ? 'start' : 'middle'}, `табл. ${g.t}`));
+  });
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true;
+  const show = (r) => {
+    tip.textContent = `Таблица ${r.table}, число ${r.day}: ${r.bpm} BPM`;
+    tip.hidden = false;
+    tip.style.left = Math.min(Math.max(0, x(r.i) - tip.offsetWidth / 2), W - tip.offsetWidth) + 'px';
+    tip.style.top = Math.max(0, y(r.bpm) - 44) + 'px';
+  };
+  d.forEach((r) => {
+    svg.append(el('text', {x: x(r.i), y: H - m.b + 18, 'text-anchor': 'middle'}, r.day));
+    if (step >= 26) svg.append(el('text', {x: x(r.i), y: y(r.bpm) - 10, 'text-anchor': 'middle', class: 'val'}, r.bpm));
+    svg.append(el('circle', {cx: x(r.i), cy: y(r.bpm), r: 4.5, fill: 'var(--acc)', stroke: 'var(--bg)', 'stroke-width': 2}));
+    const hit = el('rect', {x: x(r.i) - step / 2, y: m.t, width: step, height: H - m.t - m.b, fill: 'transparent'});
+    hit.addEventListener('pointerenter', () => show(r));
+    hit.addEventListener('pointerleave', () => { tip.hidden = true; });
+    svg.append(hit);
+  });
+  box.append(svg, tip);
+}
+
+function renderEx(rows) {
+  const ul = $('ex');
+  ul.replaceChildren();
+  const max = Math.max(0, ...rows.map((r) => r.minutes));
+  rows.forEach((r) => {
+    const li = document.createElement('li');
+    const name = document.createElement('span'); name.className = 'n' + (r.n > 5 ? ' off' : ''); name.title = r.exercise;
+    const i = document.createElement('i'); i.textContent = r.n;
+    name.append(i, document.createTextNode(r.exercise));
+    const b = document.createElement('div'); b.className = 'b';
+    const f = document.createElement('span'); f.style.width = max ? (r.minutes / max * 100) + '%' : '0'; b.append(f);
+    const v = document.createElement('span'); v.className = 'v'; v.textContent = r.minutes ? fmt(r.minutes) : '0';
+    li.append(name, b, v);
+    ul.append(li);
+  });
+}
+
+let last = null;
+async function load() {
+  const url = new URLSearchParams(location.search).get('csv') || `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID}`;
+  try {
+    const res = await fetch(url, {cache: 'no-store'});
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    if (/^\s*</.test(text)) throw new Error('таблица закрыта');
+    last = analyse(parseCSV(text));
+    renderSummary(last.summary);
+    renderTempo(last.tempo);
+    renderEx(last.ex);
+    $('stamp').textContent = ', загружено в ' + new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
+  } catch (e) {
+    $('take').textContent = 'Не получилось загрузить дневник.';
+    const err = $('err');
+    err.hidden = false;
+    err.textContent = 'Таблица не открылась (' + e.message + '). Проверь, что в Google-таблице включён доступ «Все, у кого есть ссылка — читатель», и обнови страницу.';
+  }
+}
+let rt;
+addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (last) renderTempo(last.tempo); }, 150); });
+load();
+}
+</script>
+</body>
+</html>
