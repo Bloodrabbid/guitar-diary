@@ -280,7 +280,7 @@ details p{color:var(--mut);font-size:14px;max-width:68ch;margin-top:8px}
   <p class="mut">Девиз первого этапа курса</p>
   <div class="cols3">
     <div class="card"><h2>Как устроено занятие</h2>
-      <ol><li>100 минут = 10 упражнений по 10 минут: 8 работаешь, 2 отдыхаешь.</li><li>Первая неделя — упражнения 1–5. Старт 50 BPM, каждый день +2 BPM.</li><li>Минуты на каждое упражнение записываются в дневник.</li><li>Держишь заданный темп, без импровизации, следишь за постановкой руки и чистотой нот.</li></ol>
+      <ol><li>100 минут = 10 упражнений по 10 минут: 8 работаешь, 2 отдыхаешь.</li><li>Первая неделя — первые пять упражнений: две хроматики, змейка, треугольник и квадрат. Старт 50 BPM, каждый день +2 BPM.</li><li>Минуты на каждое упражнение записываются в дневник.</li><li>Держишь заданный темп, без импровизации, следишь за постановкой руки и чистотой нот.</li></ol>
       <p class="note" style="margin-top:10px">В режиме курса сайт соблюдает это сам: набор упражнений, 8 и 2 минуты, темп дня и запись в дневник.</p></div>
     <div class="card"><h2>Правила</h2>
       <ol><li>Скорость интересна в последнюю очередь.</li><li>Главное — качество на низкой скорости.</li><li>Лень — первый враг.</li><li>Перед занятием мыть руки с мылом.</li><li>Спиртное и гитара несовместимы.</li><li>Гитару не ставить у батареи и не прислонять к стене.</li></ol></div>
@@ -601,7 +601,7 @@ try { const a = JSON.parse(store.get('plan')); if (Array.isArray(a) && a.length)
 P.work = +store.get('work') || 8; P.rest = store.get('rest') === '' ? 2 : +store.get('rest');
 P.auto = store.get('auto') !== '0';
 const week1 = () => !last || last.summary.days < 7;
-const plan = () => P.auto ? {ids: week1() ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], work: 8, rest: 2} : {ids: P.ids, work: P.work, rest: P.rest};
+const plan = () => P.auto ? {ids: week1() ? [1, 2, 3, 4, 4] : [1, 2, 3, 4, 4, 5, 6, 7, 8, 9], work: 8, rest: 2} : {ids: P.ids, work: P.work, rest: P.rest};
 const pending = () => { try { return JSON.parse(store.get('pending')) || null; } catch (e) { return null; } };
 const accMin = (acc) => Object.values(acc || {}).reduce((s, x) => s + Math.round(x / 60), 0);
 
@@ -610,7 +610,7 @@ function renderPlan() {
   $('auto').checked = P.auto;
   $('plan').replaceChildren(...EX.map((e) => {
     const li = document.createElement('li'), l = document.createElement('label');
-    l.innerHTML = `<input type="checkbox" value="${e.n}"${pp.ids.includes(e.n) ? ' checked' : ''}${P.auto ? ' disabled' : ''}><span class="mini diag">${diagram(e, null, false)}</span><b>${e.n}. ${e.t}</b>${e.n === 3 ? '<span class="tag">упор</span>' : e.n <= 5 ? '<span class="tag wk">неделя 1</span>' : ''}`;
+    l.innerHTML = `<input type="checkbox" value="${e.n}"${pp.ids.includes(e.n) ? ' checked' : ''}${P.auto ? ' disabled' : ''}><span class="mini diag">${diagram(e, null, false)}</span><b>${e.n}. ${e.t}</b>${e.n === 3 ? '<span class="tag">упор</span>' : e.n === 4 ? '<span class="tag wk">неделя 1 · два захода</span>' : e.n < 4 ? '<span class="tag wk">неделя 1</span>' : ''}`;
     li.append(l); return li;
   }));
   const nt = last ? last.lastTable : 1;
@@ -621,7 +621,7 @@ function renderPlan() {
 }
 function planTotal() {
   const pp = plan(), n = pp.ids.length, tot = n * pp.work + Math.max(0, n - 1) * pp.rest;
-  $('auto-note').textContent = P.auto ? (week1() ? 'Первая неделя: упражнения 1–5. ' : 'После первой недели: упражнения 1–10. ') + `8 минут работы, 2 отдыха, темп дня ${targetBpm()} BPM на время занятия зафиксирован, минуты и темп записываются сами.` : 'Выключен: упражнения, время и темп выбираешь сам.';
+  $('auto-note').textContent = P.auto ? (week1() ? 'Первая неделя: упражнения 1–3, затем треугольник и квадрат отдельно. ' : 'После первой недели: упражнения 1–9, треугольник и квадрат отдельно. ') + `8 минут работы, 2 отдыха, темп дня ${targetBpm()} BPM на время занятия зафиксирован, минуты и темп записываются сами.` : 'Выключен: упражнения, время и темп выбираешь сам.';
   $('t-val').textContent = targetBpm();
   $('plan-total').textContent = n ? `Итого ${tot} мин` : 'Выбери хотя бы одно упражнение';
   $('go').disabled = !n;
@@ -690,7 +690,7 @@ const CUES = ['Темп дня зафиксирован. Играй ровно �
 const pl = $('pl');
 function startSession(ids, course) {
   const p = pending();
-  S = {course: !!course, ids, i: 0, phase: 'work', left: 0, total: 0, acc: p ? p.acc : {}, run: false, ts: 0, saved: 0};
+  S = {course: !!course, vars: course ? ids.map((n, i) => EX[n - 1].vars ? (ids.indexOf(n) === i ? 0 : 1) : null) : null, ids, i: 0, phase: 'work', left: 0, total: 0, acc: p ? p.acc : {}, run: false, ts: 0, saved: 0};
   M.bpm = course ? targetBpm() : p && p.bpm ? p.bpm : targetBpm();
   setPhase('work');
   $('p-live').hidden = false; $('p-done').hidden = true;
@@ -700,11 +700,12 @@ const workSec = () => FAST ? 4 : plan().work * 60, restSec = () => FAST ? 2 : pl
 const curEx = () => EX[S.ids[S.i] - 1];
 function setPhase(ph) { S.phase = ph; S.total = S.left = ph === 'work' ? workSec() : restSec(); }
 function renderEx() {
-  const e = curEx();
+  const e = curEx(), fixed = S.vars && S.vars[S.i] != null;
+  if (fixed) e.v = S.vars[S.i];
   $('p-count').textContent = S.ids.length > 1 ? `Упражнение ${S.i + 1} из ${S.ids.length}` : 'Одно упражнение';
-  $('p-name').textContent = `${e.n}. ${e.t}`;
+  $('p-name').textContent = `${e.n}. ${fixed ? e.vars[e.v].name : e.t}`;
   $('p-goal').textContent = e.g;
-  $('p-vars').hidden = !e.vars;
+  $('p-vars').hidden = !e.vars || fixed;
   if (e.vars) $('p-vars').replaceChildren(...e.vars.map((v, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = v.name; b.setAttribute('aria-pressed', i === e.v); b.onclick = () => { e.v = i; renderEx(); if (S.run && S.phase === 'work') mStart(e); }; return b; }));
   $('p-tips').replaceChildren(...e.tips.map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
   $('p-watch').replaceChildren(Object.assign(document.createElement('b'), {textContent: 'Частая ошибка. '}), e.w);
@@ -746,7 +747,7 @@ function advance(skip) {
   if (S.phase === 'work') {
     if (!skip) chime();
     if (lastOne) return finish();
-    if (!skip && restSec() > 0) { setPhase('rest'); mStop(); $('p-step').textContent = `Отдых. Встряхни кисти. Дальше: ${EX[S.ids[S.i + 1] - 1].t}.`; drawTimer(); return; }
+    if (!skip && restSec() > 0) { setPhase('rest'); mStop(); $('p-step').textContent = `Отдых. Встряхни кисти. Дальше: ${S.vars && S.vars[S.i + 1] != null ? EX[S.ids[S.i + 1] - 1].vars[S.vars[S.i + 1]].name : EX[S.ids[S.i + 1] - 1].t}.`; drawTimer(); return; }
   } else if (!skip) chime();
   S.i++; setPhase('work'); renderEx();
   if (S.run) mStart(curEx());
