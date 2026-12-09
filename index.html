@@ -10,6 +10,7 @@
 :root{color-scheme:light dark;--bg:#ffffff;--ink:#17181a;--mut:#62666d;--panel:#f6f7f8;--line:#e3e5e8;--acc:#0d7680;--grid:#eceef0}
 @media (prefers-color-scheme:dark){:root{--bg:#121314;--ink:#eceef0;--mut:#9aa0a6;--panel:#1b1c1e;--line:#2c2e31;--acc:#3fb3bd;--grid:#26282b}}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif}
 .wrap{max-width:1040px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px);display:grid;gap:36px}
 h1{font:400 clamp(32px,5vw,44px)/1.1 "PT Serif",Georgia,serif;margin:0}
@@ -47,6 +48,23 @@ section>.note{margin-bottom:14px}
 .cols p{margin:0 0 8px}
 .err{border:1px solid var(--line);border-radius:8px;padding:14px 16px;color:var(--ink)}
 details summary{cursor:pointer;color:var(--mut)}
+.log{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;display:grid;gap:14px}
+.log-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.fld{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.fld select,.fld input,.exin input{font:16px Onest,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px;width:100%}
+.fld select:focus,.fld input:focus,.exin input:focus,.btn:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.exin{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:6px 20px;margin:0;padding:0;border:0}
+.exin legend{font-size:13px;color:var(--mut);margin-bottom:6px;padding:0}
+.exin label{display:grid;grid-template-columns:minmax(0,1fr) 5.5em;align-items:center;gap:10px}
+.exin label span{overflow:hidden;text-overflow:ellipsis}
+.exin label.off span{color:var(--mut)}
+.exin input{min-height:40px;padding:6px 8px;text-align:right}
+.log-foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{font:500 16px Onest,sans-serif;background:var(--acc);color:#fff;border:0;border-radius:6px;padding:11px 22px;min-height:44px;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.msg{font-size:14px;color:var(--mut)}
+.msg.bad{color:#c0392b}
+.lnk{background:none;border:0;color:var(--mut);text-decoration:underline;font:14px Onest,sans-serif;cursor:pointer;padding:8px 0}
 details p{color:var(--mut);font-size:14px;max-width:68ch}
 .empty{color:var(--mut);margin:0;padding:12px 0}
 </style>
@@ -83,6 +101,25 @@ details p{color:var(--mut);font-size:14px;max-width:68ch}
       <div class="big"><span id="k-str">—</span><small>ч</small></div>
       <p class="note">Меняем каждые <span class="k-strh"></span> ч игры</p>
     </div>
+  </section>
+
+  <section id="log-sec">
+    <h2>Записать занятие</h2>
+    <p class="note">Числа сразу попадут в таблицу — в столбец выбранного дня. Пустое поле не меняет ячейку, 0 очищает её.</p>
+    <form class="log" id="log" autocomplete="off">
+      <div class="log-top">
+        <label class="fld">Таблица и день<select id="f-day"></select></label>
+        <label class="fld">Темп, BPM<input id="f-bpm" type="number" inputmode="numeric" min="0" max="400" placeholder="—"></label>
+        <label class="fld" id="pin-wrap">PIN<input id="f-pin" type="password" inputmode="numeric" autocomplete="off"></label>
+        <label class="fld" id="url-wrap" hidden>Адрес скрипта таблицы<input id="f-url" type="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
+      </div>
+      <fieldset class="exin" id="f-ex"><legend>Минуты по упражнениям</legend></fieldset>
+      <div class="log-foot">
+        <button class="btn" id="f-save" type="submit">Сохранить</button>
+        <span class="msg" id="f-msg" role="status"></span>
+        <button class="lnk" id="f-forget" type="button" hidden>Сменить PIN</button>
+      </div>
+    </form>
   </section>
 
   <section>
@@ -168,7 +205,7 @@ function parseCSV(text) {
 function analyse(v) {
   const cell = (r, c) => String(((v[r] || [])[c]) ?? '').trim();
   const num = (s) => { const m = String(s).replace(',', '.').match(/-?\d+(\.\d+)?/); return m ? +m[0] : null; };
-  const sessions = [], ex = new Map();
+  const sessions = [], ex = new Map(), cur = {}, names = [];
   let t = 0;
   for (let i = 0; i < v.length; i++) {
     if (cell(i, 1) !== 'Дата') continue;
@@ -181,11 +218,15 @@ function analyse(v) {
     for (const c of cols) {
       let minutes = 0;
       for (const j of rowsEx) { const x = num(cell(j, c)); if (x != null) minutes += x; }
-      sessions.push({table: t, day: num(cell(i, c)), bpm: bp >= 0 ? num(cell(bp, c)) : null, minutes});
+      const day = num(cell(i, c));
+      sessions.push({table: t, day, bpm: bp >= 0 ? num(cell(bp, c)) : null, minutes});
+      const k = t + '|' + day;
+      cur[k] = {table: t, day, bpm: bp >= 0 ? num(cell(bp, c)) : null, ex: {}};
+      for (const j of rowsEx) cur[k].ex[cell(j, 1)] = num(cell(j, c));
     }
     for (const j of rowsEx) {
       const name = cell(j, 1);
-      if (!ex.has(name)) ex.set(name, {n: ex.size + 1, exercise: name, minutes: 0});
+      if (!ex.has(name)) { ex.set(name, {n: ex.size + 1, exercise: name, minutes: 0}); names.push(name); }
       for (const c of cols) { const x = num(cell(j, c)); if (x != null) ex.get(name).minutes += x; }
     }
   }
@@ -205,7 +246,7 @@ function analyse(v) {
     daysLeft: Math.max(0, Math.ceil((G.goal * 60 - minutes) / G.daily)),
     toStrings: Math.round((G.str - (minutes / 60) % G.str) * 10) / 10
   };
-  return {sessions, tempo, ex: [...ex.values()], summary};
+  return {sessions, tempo, ex: [...ex.values()], summary, cur, names};
 }
 
 function renderSummary(s) {
@@ -297,7 +338,85 @@ function renderEx(rows) {
 }
 
 let last = null;
-async function load() {
+const WRITE_URL = '';
+const store = {
+  get(k) { try { return localStorage.getItem('gd-' + k) || ''; } catch (e) { return ''; } },
+  set(k, v) { try { v ? localStorage.setItem('gd-' + k, v) : localStorage.removeItem('gd-' + k); } catch (e) {} }
+};
+const writeUrl = () => WRITE_URL || store.get('url');
+function syncAuth() {
+  $('url-wrap').hidden = !!writeUrl();
+  $('pin-wrap').hidden = !!store.get('pin');
+  $('f-forget').hidden = !store.get('pin');
+}
+function fillForm(keepChoice) {
+  if (!last) return;
+  const sel = $('f-day');
+  const keys = Object.keys(last.cur);
+  const prev = keepChoice ? sel.value : '';
+  sel.replaceChildren(...keys.map((k) => new Option(`Табл. ${last.cur[k].table} · ${last.cur[k].day} число`, k)));
+  if (prev && keys.includes(prev)) sel.value = prev;
+  else {
+    const lastT = Math.max(...keys.map((k) => last.cur[k].table));
+    const today = new Date().getDate();
+    const inLast = keys.filter((k) => last.cur[k].table === lastT);
+    sel.value = inLast.find((k) => last.cur[k].day === today)
+      || inLast.find((k) => last.cur[k].bpm == null && !Object.values(last.cur[k].ex).some((v) => v))
+      || inLast[inLast.length - 1] || keys[0];
+  }
+  const box = $('f-ex');
+  box.querySelectorAll('label').forEach((l) => l.remove());
+  last.names.forEach((name, i) => {
+    const l = document.createElement('label');
+    if (i >= 5) l.className = 'off';
+    const sp = document.createElement('span'); sp.textContent = `${i + 1}. ${name}`;
+    const inp = document.createElement('input');
+    inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '0'; inp.max = '600'; inp.dataset.ex = name; inp.placeholder = 'мин';
+    l.append(sp, inp); box.append(l);
+  });
+  showCurrent();
+  syncAuth();
+}
+function showCurrent() {
+  const c = last && last.cur[$('f-day').value];
+  if (!c) return;
+  $('f-bpm').value = c.bpm ?? '';
+  $('f-ex').querySelectorAll('input').forEach((inp) => { const v = c.ex[inp.dataset.ex]; inp.value = v ?? ''; });
+}
+$('f-day').addEventListener('change', showCurrent);
+$('f-forget').addEventListener('click', () => { store.set('pin', ''); syncAuth(); $('f-pin').focus(); });
+$('log').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const msg = $('f-msg'), btn = $('f-save');
+  const url = writeUrl() || $('f-url').value.trim();
+  const pin = store.get('pin') || $('f-pin').value.trim();
+  msg.className = 'msg';
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) { msg.className = 'msg bad'; msg.textContent = 'Нужен адрес скрипта таблицы (script.google.com/…/exec).'; $('url-wrap').hidden = false; return; }
+  if (!pin) { msg.className = 'msg bad'; msg.textContent = 'Введи PIN.'; $('pin-wrap').hidden = false; return; }
+  const c = last.cur[$('f-day').value];
+  const minutes = {};
+  $('f-ex').querySelectorAll('input').forEach((inp) => { if (inp.value !== '' && Number(inp.value) !== (c.ex[inp.dataset.ex] ?? null)) minutes[inp.dataset.ex] = Number(inp.value); });
+  const bpmV = $('f-bpm').value;
+  const body = {pin, table: c.table, day: c.day, minutes};
+  if (bpmV !== '' && Number(bpmV) !== c.bpm) body.bpm = Number(bpmV);
+  if (!Object.keys(minutes).length && body.bpm == null) { msg.textContent = 'Нечего сохранять — числа не изменились.'; return; }
+  btn.disabled = true; msg.textContent = 'Сохраняю…';
+  try {
+    const res = await fetch(url, {method: 'POST', body: JSON.stringify(body)});
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error || 'скрипт не принял запись');
+    store.set('pin', pin);
+    if (!WRITE_URL) store.set('url', url);
+    const n = out.written, w = n % 10 === 1 && n % 100 !== 11 ? 'ячейка' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'ячейки' : 'ячеек';
+    msg.textContent = `Записано: ${n} ${w}.`;
+    await load(true);
+  } catch (e) {
+    msg.className = 'msg bad';
+    msg.textContent = 'Не сохранилось: ' + e.message;
+    if (/PIN/i.test(e.message)) { store.set('pin', ''); syncAuth(); }
+  } finally { btn.disabled = false; }
+});
+async function load(keep) {
   const url = new URLSearchParams(location.search).get('csv') || `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID}`;
   try {
     const res = await fetch(url, {cache: 'no-store'});
@@ -308,6 +427,7 @@ async function load() {
     renderSummary(last.summary);
     renderTempo(last.tempo);
     renderEx(last.ex);
+    fillForm(keep);
     $('stamp').textContent = ', загружено в ' + new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
   } catch (e) {
     $('take').textContent = 'Не получилось загрузить дневник.';
