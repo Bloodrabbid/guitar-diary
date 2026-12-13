@@ -315,7 +315,8 @@ details p{color:var(--mut);font-size:14px;max-width:68ch;margin-top:8px}
           <div class="ring-in"><span class="mut" id="p-phase">Работа</span><span class="num" id="p-time">8:00</span></div></div>
         <div class="bpm"><button id="b-dn" aria-label="Медленнее">−</button><div><span class="num" id="p-bpm">60</span><small>BPM</small></div><button id="b-up" aria-label="Быстрее">+</button><i class="pulse" id="p-pulse"></i></div>
         <p class="cue mut" id="p-cue"></p>
-        <div class="tg"><label><input type="checkbox" id="o-click" checked>Метроном</label><label><input type="checkbox" id="o-notes" checked>Звук нот</label></div>
+        <div class="tg"><label><input type="checkbox" id="o-click" checked>Метроном</label><label><input type="checkbox" id="o-notes" checked>Звук нот</label><label id="o-shift-w"><input type="checkbox" id="o-shift" checked>Смещение после круга</label><label id="o-cue-w"><input type="checkbox" id="o-cue" checked>Сигнал перед сменой</label></div>
+        <p class="note" id="p-cue-legend" style="text-align:center;max-width:32ch">Сигнал за четыре ноты до смены: один — другой палец, два — следующая струна, три — конец круга.</p>
         <div class="acts"><button class="btn" id="p-go">Старт</button><button class="btn ghost" id="p-next">Дальше</button><button class="btn ghost" id="p-fin">Закончить</button></div>
       </div>
     </div>
@@ -355,16 +356,20 @@ const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : [2, 3, 4].in
 /* ---------- упражнения ---------- */
 const run = (s, fs, tag) => fs.map((f) => [s, f, tag]);
 const S61 = [6, 5, 4, 3, 2, 1], S16 = [1, 2, 3, 4, 5, 6];
-const PENTA = {6: [12, 15], 5: [12, 14], 4: [12, 14], 3: [12, 14], 2: [12, 15], 1: [12, 15]};
+const PENTA = {6: [0, 3], 5: [0, 2], 4: [0, 2], 3: [0, 2], 2: [0, 3], 1: [0, 3]};
+const BOXES = [12, 10, 7, 5];
+/* круги: каждый элемент списка — полный круг упражнения; после него рисунок смещается на другой лад или струну */
+const rounds = (list) => list.flatMap((sq, r) => sq.map((st) => { const o = st.slice(); o[4] = 'r' + r; o[7] = r + 1; return o; }));
 const EX = [
   {t: 'Хроматика на 6 струнах', k: 'легато', g: 'Независимость пальцев и синхронность двух рук.',
-    tips: ['Пальцы 1–2–3–4 на ладах 1–2–3–4: четыре ноты на струне, от 6-й к 1-й и обратно.', 'Прижатый палец не снимай, пока не прозвучала следующая нота.', 'Легато: первую ноту на струне бери медиатором, остальные — ударом пальца.'],
+    tips: ['Пальцы 1–2–3–4 на четырёх соседних ладах: четыре ноты на струне, от 6-й к 1-й и обратно. После круга вся рука сдвигается на лад выше.', 'Прижатый палец не снимай, пока не прозвучала следующая нота.', 'Легато: первую ноту на струне бери медиатором, остальные — ударом пальца.'],
     w: 'Пальцы улетают высоко от грифа. Держи их в сантиметре над струнами.',
-    seq: S61.flatMap((s) => run(s, [1, 2, 3, 4])).concat(S16.flatMap((s) => run(s, [4, 3, 2, 1]))), fing: 1},
+    seq: rounds([1, 2, 3, 4, 5, 6, 7, 8, 9].map((p) => S61.flatMap((s) => [0, 1, 2, 3].map((k) => [s, p + k, , , , k + 1])).concat(S16.flatMap((s) => [3, 2, 1, 0].map((k) => [s, p + k, , , , k + 1])))))},
   {t: 'Хроматика на одной струне', k: 'легато', g: 'Смена позиции без потери ровности.',
-    tips: ['Четыре ноты подряд, затем вся кисть сдвигается на один лад вверх.', 'Сдвигай руку целиком, а не тянись пальцами.', 'Большой палец скользит по грифу вместе с кистью.'],
+    tips: ['Четыре ноты подряд, затем вся кисть сдвигается на один лад вверх. Прошёл струну — переходи на следующую.', 'Сдвигай руку целиком, а не тянись пальцами.', 'Большой палец скользит по грифу вместе с кистью.'],
     w: 'Рывок при смене позиции. Последняя нота должна длиться столько же, сколько остальные.',
-    seq: [1, 2, 3, 4, 5].flatMap((p) => run(6, [p, p + 1, p + 2, p + 3]))},
+    win: () => [0, 8], ghostFn: (st) => [1, 2, 3, 4, 5, 6, 7, 8].map((f) => [st[0], f]), cue: () => 0,
+    seq: S61.flatMap((s, r) => [1, 2, 3, 4, 5].flatMap((p) => [0, 1, 2, 3].map((k) => [s, p + k, , , s + '-' + p, k + 1, , r + 1])))},
   {t: 'Змейка', k: 'пальцы парами', g: 'Пальцы работают парами и ползут по всем струнам.',
     tips: ['Яркие точки — пара пальцев, которая играет сейчас; стрелка справа показывает, куда идёшь по струнам.', '1-й и 2-й пальцы: два соседних лада на каждой струне, от 6-й к 1-й.', 'Обратно, к 6-й струне: 3-й и 2-й пальцы. Снова к 1-й: 3-й и 4-й.', 'В конце сдвиг на лад: мизинец и 3-й палец идут обратно к 6-й струне. Потом всё заново со 2-го лада, с 3-го и так далее.', 'Правая рука — переменный штрих: вниз-вверх.'],
     w: '3-й палец и мизинец звучат слабее остальных. Не ускоряйся, пока они не станут такими же ровными.',
@@ -373,15 +378,16 @@ const EX = [
     ghostFn: (st) => S61.flatMap((s) => [0, 1, 2, 3, 4].map((k) => [s, st[6] + k])),
     dir: (st) => st[2] === 'z1' || st[2] === 'z3' ? 1 : -1,
     seq: [1, 2, 3, 4, 5, 6, 7, 8].flatMap((p) => [].concat(
-      S61.flatMap((s) => [[s, p, 'z1', 0, p + '-1', 1, p], [s, p + 1, 'z1', 0, p + '-1', 2, p]]),
-      S16.flatMap((s) => [[s, p + 2, 'z2', 0, p + '-2', 3, p], [s, p + 1, 'z2', 0, p + '-2', 2, p]]),
-      S61.flatMap((s) => [[s, p + 2, 'z3', 0, p + '-3', 3, p], [s, p + 3, 'z3', 0, p + '-3', 4, p]]),
-      S16.flatMap((s) => [[s, p + 4, 'z4', 0, p + '-4', 4, p], [s, p + 3, 'z4', 0, p + '-4', 3, p]])))},
+      S61.flatMap((s) => [[s, p, 'z1', 0, p + '-1', 1, p, p], [s, p + 1, 'z1', 0, p + '-1', 2, p, p]]),
+      S16.flatMap((s) => [[s, p + 2, 'z2', 0, p + '-2', 3, p, p], [s, p + 1, 'z2', 0, p + '-2', 2, p, p]]),
+      S61.flatMap((s) => [[s, p + 2, 'z3', 0, p + '-3', 3, p, p], [s, p + 3, 'z3', 0, p + '-3', 4, p, p]]),
+      S16.flatMap((s) => [[s, p + 4, 'z4', 0, p + '-4', 4, p, p], [s, p + 3, 'z4', 0, p + '-4', 3, p, p]])))},
   {t: 'Треугольник и квадратик', k: 'части пентатоники', g: 'Постепенно приучаем руку к пентатонике.',
-    tips: ['Это части пентатоники: бледные точки — весь рисунок, яркие — фигура, которую играешь сейчас.', 'Треугольник: первая нота, дальняя, первая на соседней струне — и возврат на ту же дальнюю. Квадрат: четвёртая нота — дальняя на соседней струне.', 'Дальнюю ноту (вторую и четвёртую) тренируй и 3-м пальцем, и мизинцем: первые пять повторов — 3-й палец, следующие пять — 4-й.', 'Зацикли фигуру раз десять, потом начни её со струны ниже. Так же можно зациклить любые соседние ноты рисунка.'],
+    tips: ['Это части пентатоники: бледные точки — весь рисунок, яркие — фигура, которую играешь сейчас.', 'Треугольник: первая нота, дальняя, первая на соседней струне — и возврат на ту же дальнюю. Квадрат: четвёртая нота — дальняя на соседней струне.', 'Дальнюю ноту (вторую и четвёртую) тренируй и 3-м пальцем, и мизинцем: первые пять повторов — 3-й палец, следующие пять — 4-й.', 'Зацикли фигуру раз десять, потом начни её со струны ниже. После 1-й струны весь рисунок переезжает на другие лады: с 12-го на 10-й, 7-й и 5-й.'],
     w: 'Палец остаётся лежать на струне. Здесь каждый палец отпускается, как только сыграл.',
-    win: () => [11, 15], ghost: S61.flatMap((s) => PENTA[s].map((f) => [s, f])),
-    vars: ['tri', 'sq'].map((fig) => ({name: fig === 'tri' ? 'Треугольник' : 'Квадрат', seq: [[6, 5], [5, 4], [4, 3], [3, 2], [2, 1]].flatMap(([a, b]) => Array.from({length: 10}, (_, k) => { const fg = k < 5 ? 3 : 4, g = fig + a + '-' + fg; return [[a, PENTA[a][0], fig, k + 1, g, 1], [a, PENTA[a][1], fig, k + 1, g, fg], [b, PENTA[b][0], fig, k + 1, g, 1], fig === 'sq' ? [b, PENTA[b][1], fig, k + 1, g, fg] : [a, PENTA[a][1], fig, k + 1, g, fg]]; }).flat())}))},
+    cue: (pv, nx) => pv[4].slice(0, pv[4].lastIndexOf('-')) !== nx[4].slice(0, nx[4].lastIndexOf('-')) ? 2 : 1,
+    win: (st) => [st[6] - 1, st[6] + 3], ghostFn: (st) => S61.flatMap((s) => PENTA[s].map((d) => [s, st[6] + d])),
+    vars: ['tri', 'sq'].map((fig) => ({name: fig === 'tri' ? 'Треугольник' : 'Квадрат', seq: BOXES.flatMap((R, bi) => [[6, 5], [5, 4], [4, 3], [3, 2], [2, 1]].flatMap(([a, b]) => Array.from({length: 10}, (_, k) => { const fg = k < 5 ? 3 : 4, g = fig + R + '-' + a + '-' + fg, A = R + PENTA[a][1], B = R + PENTA[b][1]; return [[a, R, fig, k + 1, g, 1, R, bi + 1], [a, A, fig, k + 1, g, fg, R, bi + 1], [b, R, fig, k + 1, g, 1, R, bi + 1], fig === 'sq' ? [b, B, fig, k + 1, g, fg, R, bi + 1] : [a, A, fig, k + 1, g, fg, R, bi + 1]]; }).flat()))}))},
   {t: 'Hammer-on', k: '', g: 'Сила и точность удара пальцем по струне.',
     tips: ['Первая нота — медиатором, вторая — ударом пальца, без медиатора.', 'Бей кончиком пальца, вплотную к ладовой пластине.', 'Обе ноты должны быть одной громкости.'],
     w: 'Вторая нота тише первой. Удар должен быть резким, как молоточек.',
@@ -510,6 +516,7 @@ function playStep(st, t, stepDur) {
   src.connect(lp); lp.connect(g); g.connect(ac.destination); src.start(t); src.stop(t + Math.max(1.2, stepDur + .6));
 }
 function click(t, strong) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = strong ? 1500 : 1000; g.gain.setValueAtTime(strong ? .3 : .18, t); g.gain.exponentialRampToValueAtTime(.001, t + .04); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .05); }
+function blips(n, t) { for (let i = 0; i < n; i++) { const o = ac.createOscillator(), g = ac.createGain(), t0 = t + i * .13; o.type = 'sine'; o.frequency.value = 2100; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.28, t0 + .008); g.gain.exponentialRampToValueAtTime(.0001, t0 + .1); o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + .11); } }
 function chime() { try { ctx(); [0, .18, .36].forEach((d, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + d; o.frequency.value = [660, 880, 1320][i]; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .32); }); } catch (e) {} }
 
 /* ---------- метроном ---------- */
@@ -522,7 +529,8 @@ function mTick() {
   while (M.next < ac.currentTime + .15) {
     if ($('o-click').checked) click(M.next, M.beat % 4 === 0);
     let idx = -1;
-    if (M.beat % per === 0) { idx = (M.beat / per) % M.ex.seq.length; if ($('o-notes').checked) playStep(M.ex.seq[idx], M.next, bd * per); }
+    if (M.beat % per === 0) { const sq = M.ex.seq, r1 = sq.findIndex((x) => x[7] > 1), len = $('o-shift').checked || r1 < 0 ? sq.length : r1; idx = (M.beat / per) % len;
+      if ($('o-cue').checked && len > 8) { const nx = sq[(idx + 4) % len], pv = sq[(idx + 3) % len], c = nx[7] !== pv[7] ? 3 : nx[4] !== pv[4] ? (M.ex.cue ? M.ex.cue(pv, nx) : 1) : 0; if (c) blips(c, M.next); } if ($('o-notes').checked) playStep(M.ex.seq[idx], M.next, bd * per); }
     M.q.push([M.next, idx]); M.next += bd; M.beat++;
   }
 }
@@ -721,6 +729,7 @@ function renderEx() {
   $('p-count').textContent = S.ids.length > 1 ? `Упражнение ${S.i + 1} из ${S.ids.length}` : 'Одно упражнение';
   $('p-name').textContent = `${e.n}. ${fixed ? e.vars[e.v].name : e.t}`;
   $('p-goal').textContent = e.g;
+  $('o-shift-w').hidden = $('o-cue-w').hidden = $('p-cue-legend').hidden = !e.seq.some((x) => x[7] > 1);
   $('p-vars').hidden = !e.vars || fixed;
   if (e.vars) $('p-vars').replaceChildren(...e.vars.map((v, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = v.name; b.setAttribute('aria-pressed', i === e.v); b.onclick = () => { e.v = i; renderEx(); if (S.run && S.phase === 'work') mStart(e); }; return b; }));
   $('p-tips').replaceChildren(...e.tips.map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
@@ -739,7 +748,7 @@ function showStep(idx) {
   const e = curEx(), st = e.seq[idx];
   $('p-diag').innerHTML = diagram(e, idx, true);
   const fg = st[5] != null ? st[5] : e.fing && st[1] ? st[1] - e.fing + 1 : null;
-  $('p-step').textContent = `${st[0]}-я струна, ${st[1] ? st[1] + '-й лад' : 'открытая'}` + (fg ? ` · палец ${fg}` : '') + (TAG[st[2]] ? ' · ' + TAG[st[2]] : '') + (st[2] === 'tri' || st[2] === 'sq' ? `, повтор ${st[3]} из 10` : '');
+  $('p-step').textContent = `${st[0]}-я струна, ${st[1] ? st[1] + '-й лад' : 'открытая'}` + (fg ? ` · палец ${fg}` : '') + (TAG[st[2]] ? ' · ' + TAG[st[2]] : '') + (st[2] === 'tri' || st[2] === 'sq' ? `, повтор ${st[3]} из 10` : '') + (st[7] && $('o-shift').checked ? ` · круг ${st[7]} из ${e.seq[e.seq.length - 1][7]}` : '');
 }
 function drawTimer() {
   const s = Math.max(0, Math.ceil(S.left));
@@ -749,7 +758,7 @@ function drawTimer() {
   $('p-phase').textContent = S.cd > 0 ? 'Приготовься' : S.phase === 'rest' ? 'Отдых' : 'Работа';
   if (S.cd > 0) $('p-time').textContent = Math.ceil(S.cd);
   $('p-bpm').textContent = M.bpm;
-  if (S.phase === 'work' && S.run) { const c = CUES[Math.floor((S.total - S.left) / (FAST ? 1.5 : 45)) % CUES.length]; if ($('p-cue').textContent !== c) $('p-cue').textContent = c; }
+  if (S.phase === 'work' && S.run) { const cs = S.course ? CUES : CUES.slice(1), c = cs[Math.floor((S.total - S.left) / (FAST ? 1.5 : 45)) % cs.length]; if ($('p-cue').textContent !== c) $('p-cue').textContent = c; }
   $('p-go').textContent = S.run ? 'Пауза' : S.left < S.total ? 'Продолжить' : 'Старт';
 }
 const READY = FAST ? 1 : 3;
