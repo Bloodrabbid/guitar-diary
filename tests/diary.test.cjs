@@ -1,0 +1,88 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {join} = require('node:path');
+const {test} = require('node:test');
+const vm = require('node:vm');
+
+// Выполняем те же скрипты, что и на странице, без запуска приложения и сетевых запросов.
+function diary(search = '', storage = new Map()) {
+  const context = vm.createContext({
+    URL, URLSearchParams,
+    location: new URL('https://diary.test/index.html' + search),
+    document: {querySelectorAll: () => [], getElementById: () => ({})},
+    localStorage: {
+      getItem: key => storage.get(key),
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: key => storage.delete(key)
+    }
+  });
+  for (const file of ['base.js', 'diary.js']) {
+    vm.runInContext(readFileSync(join(__dirname, '../js', file), 'utf8'), context, {filename: file});
+  }
+  return vm.runInContext(`({
+    read: csv => last = analyse(parseCSV(csv)),
+    targetBpm, store, saveUrl
+  })`, context);
+}
+
+test('Одинаковое число и темп в двух таблицах дают две точки', () => {
+  const table = ',Дата,1\r\n,BPM,80\r\n,"Гамма, вверх",8';
+  const data = diary().read([table, table].join('\n\n'));
+  assert.equal(data.summary.days, 2);
+  assert.equal(data.ex[0].exercise, 'Гамма, вверх');
+  assert.equal(data.ex[0].minutes, 16);
+  assert.deepEqual(Array.from(data.tempo, row => row.table), [1, 2]);
+});
+
+test('Нулевой и запланированный темп не попадают на график', () => {
+  const data = diary().read(',Дата,1,2,3\n,BPM,0,75,84\n,Хроматика,8,,6');
+  assert.deepEqual(Array.from(data.tempo, row => row.bpm), [84]);
+  assert.equal(data.summary.minutes, 14);
+});
+
+test('Темп дня учитывает последнюю сыгранную запись', () => {
+  const app = diary();
+  const day = new Date().getDate();
+  const previous = day === 1 ? 31 : day - 1;
+  const before = previous === 1 ? 31 : previous - 1;
+  const csv = bpm => `,Дата,${before},${previous},${day}\n,BPM,62,82,${bpm}\n,Гамма,5,,`;
+  app.read(csv(''));
+  assert.equal(app.targetBpm(), 64);
+  app.read(csv('76'));
+  assert.equal(app.targetBpm(), 76);
+});
+
+test('Тестовый дневник не читает PIN и не удаляет рабочие минуты', () => {
+  const storage = new Map();
+  const app = diary('', storage);
+  app.store.set('pin', 'example');
+  app.store.set('pending', 'minutes');
+  for (const query of ['?fast=1', '?csv=day.csv', '?write=https://other.test/save']) {
+    const demo = diary(query, storage);
+    assert.equal(demo.store.get('pin'), '');
+    assert.equal(demo.saveUrl, null);
+    demo.store.set('pending', '');
+    assert.equal(app.store.get('pending'), 'minutes');
+  }
+  assert.equal(diary('?write=/mock').saveUrl, 'https://diary.test/mock');
+});
+
+test('Упражнения 1–4 сохраняют круги и предупреждают за четыре ноты до смены', () => {
+  const source = readFileSync(join(__dirname, '../js/exercises.js'), 'utf8');
+  const {EX, changeCue} = vm.runInNewContext(source + '\n;({EX, changeCue})');
+  for (const [i, length, count] of [[0,48,9], [1,20,6], [2,48,8], [3,200,4]]) {
+    const ex = EX[i];
+    assert.equal(ex.seq.length, length * count);
+    assert.equal(ex.seq[length][7], 2);
+    assert.equal(changeCue(ex, length - 4, 0, ex.seq.length - 1), 3);
+  }
+  for (const variant of EX[3].vars) {
+    const ex = {...EX[3], ...variant};
+    assert.deepEqual([0,200,400,600].map(i => ex.seq[i][1]), [12,10,7,5]);
+    assert.equal(changeCue(ex, 16, 0, 799), 1);
+    assert.equal(changeCue(ex, 36, 0, 799), 2);
+    assert.equal(changeCue(ex, 196, 196, 199), 0);
+  }
+});

@@ -5,15 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ноты на грифе</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap" rel="stylesheet">
+<link media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: дружелюбный тренажёр, без лишнего
-   IDEA: гриф чёрного LP Junior, вид спереди — палисандр, перламутровые метки
-   PICTURE: вертикальный гриф 0–12 лад, ноты кружками
-   COLOUR+TYPE: чёрный лак, палисандр, кремовые ноты, коралловый акцент; Onest
-   LAYOUT: заголовок, режимы, струны, гриф, панель ответов, шпаргалка */
-:root{color-scheme:light dark;--bg:light-dark(#f5f4f1,#0d0d0e);--ink:light-dark(#161514,#f1efe9);--mut:light-dark(#6a665f,#a39f97);--card:light-dark(#ffffff,#18181a);--line:light-dark(#e2dfd8,#2b2b2e);--acc:#e5484d;--ok:#23955f;--cream:#f0e6cf}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#101113;--ink:#f5f5f6;--mut:#a4a4ac;--card:#1b1c20;--line:#323339;--acc:#ff793e;--ok:#228555;--cream:#f6ebdc}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit}
@@ -24,16 +18,16 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </head>
 <body>
 <style>
-header{max-width:1000px;margin:auto;padding-bottom:0}
+header{max-width:1260px;margin:auto;padding-bottom:0}
 h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
 .sub{color:var(--mut);margin:0 0 18px}
 .tabs{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:14px}
 .tabs button{border:0;background:none;padding:10px 14px;border-radius:10px;font-weight:600;min-height:44px;cursor:pointer}
-.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tabs button[aria-selected=true]{background:var(--acc);color:#171417}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .lbl{font-size:13px;color:var(--mut);width:100%}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:600;font-size:15px}
-.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#171417}
 .chip small{font-weight:400;opacity:.8;margin-left:4px}
 </style>
 <header class="band">
@@ -62,7 +56,7 @@ h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 6px;font-weight:80
 </header>
 
 <style>
-.wrap{max-width:1000px;margin:auto;display:grid;gap:22px;padding-top:12px}
+.wrap{max-width:1260px;margin:auto;display:grid;gap:22px;padding-top:12px}
 @media(min-width:860px){.wrap{grid-template-columns:minmax(0,440px) minmax(0,1fr);align-items:start}.panel{position:sticky;top:16px}}
 .board{display:grid;grid-template-columns:28px repeat(6,minmax(0,1fr));background:linear-gradient(160deg,#1d1d1f,#0b0b0c 60%);border-radius:20px;padding:6px 12px 16px 4px;width:100%;max-width:440px;margin-inline:auto;box-shadow:0 18px 40px -18px #0009,inset 0 1px 0 #ffffff1a}
 .wood{grid-row:2/14;grid-column:2/8;background:linear-gradient(90deg,#3a2018,#57311f 22%,#4a2a1e 48%,#5b3424 74%,#3a2018);border-radius:2px}
@@ -100,11 +94,11 @@ h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 6px;font-weight:80
   .pad{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
   .pad button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:800;font-size:16px;cursor:pointer}
   .pad button.sh{font-weight:600;font-size:14px;color:var(--mut)}
-  .pad button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  .pad button.on{background:var(--acc);border-color:var(--acc);color:#171417}
   .pad button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
-  .pad button.bad{background:var(--acc);border-color:var(--acc);color:#fff}
+  .pad button.bad{background:var(--acc);border-color:var(--acc);color:#171417}
   .pad[hidden]{display:none}
-  .pad.acts{grid-template-columns:1fr 1fr}.pad.acts button{font-size:15px;font-weight:600}.pad.acts button:first-child{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .pad.acts{grid-template-columns:1fr 1fr}.pad.acts button{font-size:15px;font-weight:600}.pad.acts button:first-child{background:var(--acc);color:#171417;border-color:var(--ink)}
   .stats{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:14px;color:var(--mut)}
   .stats b{color:var(--ink);font-size:18px}
   .qset{margin-bottom:12px}
@@ -120,7 +114,7 @@ h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 6px;font-weight:80
 </main>
 
 <style>
-.cheat{max-width:1000px;margin:auto;padding-top:8px}
+.cheat{max-width:1260px;margin:auto;padding-top:8px}
 .cheat h2{font-size:26px;line-height:1.1;margin:28px 0 12px}
 .cheat h2:first-child{margin-top:0}
 .cheat h3{font-size:18px;margin:22px 0 6px}
@@ -216,7 +210,8 @@ function pluck(m){if(bufs[m])return bufs[m];const sr=ac.sampleRate,fr=440*2**((m
   let pk=0;for(let i=0;i<len;i++)pk=Math.max(pk,Math.abs(d[i]));for(let i=0;i<len;i++)d[i]=d[i]/pk*.6;
   const fade=Math.floor(sr*.05);for(let i=0;i<fade;i++)d[len-1-i]*=i/fade;
   return bufs[m]=b}
-function play(m){if(!st.snd)return;try{unlock();ctx();const t=ac.currentTime,src=ac.createBufferSource(),g=ac.createGain(),lp=ac.createBiquadFilter();src.buffer=pluck(m);lp.type='lowpass';lp.frequency.value=4200;g.gain.value=.9;src.connect(lp);lp.connect(g);g.connect(ac.destination);src.start(t)}catch(e){}}
+let master = true, active = true, volume = .8;
+function play(m){if(!st.snd || !master || !active)return;try{unlock();ctx();const t=ac.currentTime,src=ac.createBufferSource(),g=ac.createGain(),lp=ac.createBiquadFilter();src.buffer=pluck(m);lp.type='lowpass';lp.frequency.value=4200;g.gain.value=.9 * volume;src.connect(lp);lp.connect(g);g.connect(ac.destination);src.start(t)}catch(e){}}
 addEventListener('pointerdown',unlock,{once:true});
 
 /* строим гриф */
@@ -359,6 +354,21 @@ function cheat(){
   $('tbls').innerHTML=[6,5].map(s=>`<table><caption>${s}-я струна (${nm(OPEN[s]%12)})</caption><tr>${F.map(f=>`<th>${f?f+' лад':'откр.'}</th>`).join('')}</tr><tr>${F.map(f=>`<td>${nm(noteOf(s,f))}</td>`).join('')}</tr></table>`).join('');
 }
 cheat();render();
+if (parent !== window) {
+  addEventListener('message', e => {
+    if (e.source !== parent) return;
+    if (e.data?.type === 'guitar-settings') {
+      master = e.data.sound;
+      volume = e.data.volume;
+      board.style.transform = e.data.lefty ? 'scaleX(-1)' : '';
+      board.querySelectorAll('.n,.fn').forEach(el => el.style.scale = e.data.lefty ? '-1 1' : '');
+      $('oSnd').disabled = !master;
+      $('oSnd').textContent = master ? 'Звук' : 'Звук отключён в настройках';
+    }
+    if (e.data?.type === 'guitar-active') active = e.data.active;
+  });
+  new ResizeObserver(() => parent.postMessage({type:'guitar-height', height:document.body.scrollHeight}, '*')).observe(document.body);
+}
 }
 </script>
 </body>
