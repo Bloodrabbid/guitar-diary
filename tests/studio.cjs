@@ -65,13 +65,28 @@ async function verifyStudio(browser, url) {
     await t.waitForFunction(() => document.getElementById('p-time').textContent === '0:03');
     await click('p-go');
     const step = await text('step-number');
+    const hand = await text('pick-count');
     await click('p-x');
     await t.reload();
     check(await text('go-t') === 'Продолжить', 'Восстановление плана');
     await click('go');
     check(await text('step-number') === step, 'Восстановление позиции');
+    check(await text('pick-count') === hand, 'Восстановление счёта медиатора');
     await t.waitForFunction(() => document.getElementById('p-phase').textContent === 'Отдых');
     check((await text('p-step')).includes('одной струне'), 'Подсказка на отдыхе');
+    // Имитируем потерю аудиоконтекста во время перерыва между упражнениями.
+    await t.evaluate(async () => {
+      const previous = ac;
+      await previous.close();
+      window.testNotes = 0;
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        if (this.context !== previous && this.buffer) window.testNotes++;
+        return start.apply(this, args);
+      };
+    });
+    await t.waitForFunction(() => window.testNotes >= 2 && ac.state === 'running');
+    check((await text('p-name')).includes('одной струне'), 'Гитара возобновилась во втором упражнении');
     await click('p-fin');
     await click('d-drop');
     await click('edit-plan');
@@ -169,6 +184,16 @@ async function verifyStudio(browser, url) {
     await click('only-stars');
     for (let i=0; i<15; i++) {
       await t.locator('.exercise').nth(i).click();
+      check(await text('pick-stroke') === '↓ Downstroke' && await text('pick-count') === 'Удар 1 из 1', 'Начальный штрих № ' + (i+1));
+      if (i === 4) {
+        await el('pick-mode').selectOption('4');
+        await click('step-forward');
+        check(await text('pick-stroke') === 'Легато' && await t.locator('#p-diag .held-note').count() === 1, 'Зажатый 5-й лад');
+        await click('use-tab');
+        check(await t.locator('.tab-col[aria-current=true] .tab-mark').textContent() === '·H', 'Hammer-on без удара медиатором');
+        await click('use-neck');
+        await el('pick-mode').selectOption('auto');
+      }
       await el('position').press('End');
       check((await text('step-number')).split(' / ')[0] === await el('position').getAttribute('max'), await text('p-name'));
       await click('p-x');

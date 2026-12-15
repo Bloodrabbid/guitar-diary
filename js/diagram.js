@@ -29,6 +29,12 @@ function diagram(ex, act, big) {
   steps.forEach((st, i) => { const k = st[0] + '-' + st[1]; if (!seen.has(k)) seen.set(k, st); if (st[2] === 'sl') { const k2 = st[0] + '-' + (st[1] + st[3]); if (!seen.has(k2)) seen.set(k2, [st[0], st[1] + st[3], 'sl', 0]); } });
   const a = act == null ? null : ex.seq[act], ak = a && a[0] + '-' + a[1];
   let top = '';
+  if (big && ex.hold) {
+    const [s, f] = ex.hold;
+    const x = X(f), y = Y(s);
+    top += `<g class="held-note"><title>Держи ${s}-ю струну на ${f}-м ладу</title>
+      <rect x="${x-16}" y="${y-16}" width="32" height="32" rx="7" stroke="#78d8b5" stroke-width="2" fill="none"/></g>`;
+  }
   seen.forEach((st, k) => {
     const on = k === ak, x = X(st[1], st[2] === 'hm'), y = Y(st[0]), fill = on ? '#ff793e' : big ? '#faf1dd' : '#ff9258', tx = '#161314';
     let d = st[2] === 'hm' ? `<rect x="${x - r * .8}" y="${y - r * .8}" width="${r * 1.6}" height="${r * 1.6}" transform="rotate(45 ${x} ${y})" fill="${fill}"/>` : `<circle cx="${x}" cy="${y}" r="${on ? r + 1.5 : r}" fill="${fill}" ${st[2] === 'ref' && !on ? 'fill-opacity=".45"' : ''}/>`;
@@ -63,10 +69,13 @@ function drawNotation(ex, index) {
   const labels = ['e','B','G','D','A','E'].map((n,i) => `<span style="grid-row:${i+1}">${n}</span>`).join('');
   const columns = steps.map(([string,fret,tag,delta], i) => {
     const number = start+i;
-    const mark = tag === 'sl' ? (delta>0?'↗':'↘') + (fret+delta) : marks[tag] || '';
+    const pick = S.picks[S.cycle]?.[number];
+    const stroke = !pick ? '' : !pick.hits ? '·' : (pick.dir > 0 ? '↑' : '↓') + (pick.hits > 1 ? pick.hits : '');
+    const mark = pick && ex.n >= 12 ? '' : tag === 'sl' ? (delta>0?'↗':'↘') + (fret+delta) : marks[tag] || '';
+    const hand = !pick ? '' : !pick.hits ? ', легато' : ', медиатор ' + (pick.dir > 0 ? 'вверх' : 'вниз') + ', ударов ' + pick.hits;
     return `<button class="tab-col" data-step="${number}" ${S.course ? 'disabled' : ''}
-      aria-label="Шаг ${number+1}, струна ${string}, лад ${fret}" aria-current="${number === index}">
-      <span class="tab-mark">${mark}</span><b style="grid-row:${string}">${fret}</b><small>${number+1}</small>
+      aria-label="Шаг ${number+1}, струна ${string}, лад ${fret}${hand}" aria-current="${number === index}">
+      <span class="tab-mark">${stroke}${mark}</span><b style="grid-row:${string}">${fret}</b><small>${number+1}</small>
     </button>`;
   });
   box.innerHTML = `<div class="tab-labels">${labels}</div>` + columns.join('');

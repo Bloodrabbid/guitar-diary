@@ -1,0 +1,84 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {join} = require('node:path');
+const {test} = require('node:test');
+const vm = require('node:vm');
+
+const source = ['exercises', 'picking', 'diagram'].map(name =>
+  readFileSync(join(__dirname, '../js/' + name + '.js'), 'utf8')).join('\n');
+const {EX, pickingPlan, pickStep, diagram} = vm.runInNewContext(
+  source + '\n;({EX, pickingPlan, pickStep, diagram})', {prefs:{lefty:false}});
+const plan = (n, mode = 'auto', cycle = 0) => pickingPlan(EX[n-1], 0, EX[n-1].seq.length-1, mode, cycle);
+const hits = notes => notes.reduce((total, note) => total + note.hits, 0);
+
+test('Четыре прохода хроматики, оба разворота и новый цикл', () => {
+  const notes = plan(1);
+  for (let i = 0; i < notes.length; i += 4) {
+    assert.equal(hits(notes.slice(i, i+4)), 1 + Math.floor(i/48) % 4);
+    assert.equal(notes[i].dir, i % 48 < 24 ? -1 : 1);
+  }
+  assert.deepEqual(Array.from(notes.slice(0,4), n => n.hits), [1,0,0,0]);
+  assert.deepEqual(Array.from(notes.slice(48,52), n => n.hits), [1,0,1,0]);
+  assert.equal(plan(1, 'auto', 1)[0].level, 2);
+});
+
+test('Смена позиции на той же струне не обнуляет счёт', () => {
+  for (let k = 1; k <= 4; k++) {
+    const notes = plan(2, 'auto', k-1);
+    for (let i = 0; i < 120; i += 20) assert.equal(hits(notes.slice(i,i+20)), k);
+  }
+});
+
+test('Змейка меняет штрих на крайних струнах, повторяет короткие группы в темпе', () => {
+  const notes = plan(3);
+  for (let i = 0; i < notes.length; i += 2) {
+    assert.equal(notes[i].dir, i % 24 < 12 ? -1 : 1);
+    assert.equal(hits(notes.slice(i,i+2)), 1 + Math.floor(i / 48) % 4);
+  }
+  let cur = {index:144, hit:0, cycle:0};
+  const events = [];
+  for (let i = 0; i < 4; i++) {
+    events.push([cur.index, cur.hit]);
+    cur = pickStep(notes, cur.index, cur.hit, 144, 145, cur.cycle);
+  }
+  assert.deepEqual(events, [[144,0],[144,1],[145,0],[145,1]]);
+  assert.equal(cur.index, 144);
+  assert.equal(cur.cycle, 1);
+});
+
+test('Hammer-on держит 5-й лад, на второй ноте пары всегда легато', () => {
+  const hammer = EX[4];
+  for (let k = 1; k <= 4; k++) {
+    for (const n of [5,6]) {
+      const notes = plan(n, String(k));
+      assert.equal(hits(notes), k);
+      for (const i of [1,3,5]) assert.equal(notes[i].hits, 0);
+      assert.equal(pickingPlan(EX[n-1],1,1,String(k),0)[1].hits, 0);
+    }
+  }
+  assert.deepEqual(Array.from(hammer.hold), [3,5]);
+  for (let i = 0; i < 6; i++) {
+    assert.match(diagram(hammer, i, true), /held-note/);
+    assert.equal(hammer.seq[i][0], 3);
+    assert.equal(hammer.seq[i][1] - hammer.fing + 1, [1,2,1,3,1,4][i]);
+  }
+});
+
+test('Оба варианта фигур, все 15 упражнений, фрагменты и исходный режим', () => {
+  for (const ex of EX.flatMap(e => e.vars ? e.vars.map(v => ({...e,...v})) : [e])) {
+    assert.equal(pickingPlan(ex,0,ex.seq.length-1,'original',0), null);
+    for (const k of [1,2,3,4]) {
+      const notes = pickingPlan(ex,0,ex.seq.length-1,String(k),0);
+      assert.equal(notes.length, ex.seq.length);
+      assert.equal(notes[0].dir, -1, ex.t + ' начинается с Downstroke');
+      assert.ok(notes.every(n => n.level === k && Math.abs(n.dir) === 1 && n.hits >= 0 && n.done + n.hits <= k));
+      assert.equal(hits(pickingPlan(ex,0,0,'auto',k-1)), k);
+    }
+  }
+  assert.equal(plan(11)[5].dir, -1);
+  assert.equal(plan(11)[6].dir, 1);
+  assert.equal(plan(5, 'auto', 1)[0].dir, 1);
+  assert.equal(pickStep(null,1,0,1,3,0).index, 2);
+});

@@ -237,6 +237,16 @@ select{cursor:pointer}
 #p-goal,#d-sum{margin-top:8px}
 .pl-grid{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(273px,1fr);grid-template-areas:"a c" "b c";gap:12px 24px;align-items:start;grid-template-rows:auto 1fr;margin-top:20px}
 .pa{grid-area:a}
+.picking{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:10px}
+#pick-now{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}
+#pick-stroke{font-size:17px;color:var(--acc)}
+#pick-count{color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
+#pick-mode{width:auto;max-width:48%;font-size:14px;padding:6px 8px;min-height:40px}
+@media(max-width:480px){
+  #pick-now{flex-direction:column}
+  #pick-stroke{font-size:15px}
+  #pick-count,#pick-mode{font-size:13px}
+}
 .pb{grid-area:b}
 #round-options{margin-bottom:10px}
 #round-options .tg{flex-wrap:wrap;justify-content:flex-start;gap:2px 20px}

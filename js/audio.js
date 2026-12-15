@@ -3,7 +3,14 @@
 /* ---------- звук ---------- */
 let ac, unlocked = false;
 const bufs = {};
-function ctx() { if (!ac) { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} ac = new (window.AudioContext || window.webkitAudioContext)(); } if (ac.state !== 'running') ac.resume().catch(() => {}); return ac; }
+function ctx() {
+  if (!ac || ac.state === 'closed') {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (ac.state !== 'running') ac.resume().catch(() => {});
+  return ac;
+}
 function unlock() {
   if (unlocked) return; unlocked = true;
   try {
@@ -23,13 +30,15 @@ function pluck(m) {
   const fade = Math.floor(sr * .05); for (let i = 0; i < fade; i++) d[len - 1 - i] *= i / fade;
   return bufs[m] = b;
 }
-function playStep(st, t, stepDur) {
+function playStep(st, t, stepDur, pick) {
   const [s, f, tag, dl] = st;
   let m = OPEN[s] + f, gain = .85;
   if (tag === 'hm') { m = OPEN[s] + ({12: 12, 7: 19, 5: 24}[f] || 12); gain = .6; }
   if (tag === 'h' || tag === 'p' || tag === 'ref') gain = .55;
   const src = ac.createBufferSource(), g = ac.createGain(), lp = ac.createBiquadFilter(), r = src.playbackRate;
-  src.buffer = pluck(m); lp.type = 'lowpass'; lp.frequency.value = 4200; g.gain.value = gain * prefs.notes / 100;
+  const legato = pick?.hits === 0;
+  src.buffer = pluck(m); lp.type = 'lowpass'; lp.frequency.value = legato ? 1700 : 4200;
+  g.gain.value = (legato ? Math.min(gain, .55) : gain) * prefs.notes / 100;
   r.setValueAtTime(1, t);
   if (tag === 'b1' || tag === 'b2') { r.setValueAtTime(1, t + .12); r.linearRampToValueAtTime(2 ** ((tag === 'b1' ? 1 : 2) / 12), t + .12 + Math.min(.45, stepDur * .4)); }
   if (tag === 'sl') { const t2 = t + stepDur * .5; r.setValueAtTime(1, t2); r.linearRampToValueAtTime(2 ** (dl / 12), t2 + .12); }
@@ -70,8 +79,19 @@ function setSettings() {
   }, '*');
 }
 function openPrefs() {
+  $('restart-audio').hidden = !M.mode;
   $('prefs').showModal();
 }
+$('restart-audio').onclick = () => {
+  $('prefs').close();
+  // Прямое нажатие позволяет Safari заново разрешить воспроизведение.
+  if (M.mode) {
+    startClock(M.mode, true);
+    M.retry = false;
+  } else if (S?.audioBlocked) {
+    setRun(true);
+  }
+};
 $('prefs-open').onclick = $('p-settings').onclick = openPrefs;
 for (const [id, key] of [['accent','accent'],['lefty','lefty'],['sound','sound'],['lead','lead'],['click-volume','click'],['note-volume','notes']]) {
   const el = $(id);
@@ -106,8 +126,15 @@ function stopClock() {
   }
   drawMetro();
 }
-function startClock(mode) {
+function resetAudio() {
+  const previous = ac;
+  ac = null;
+  unlocked = false;
+  if (previous && previous.state !== 'closed') previous.close().catch(() => {});
+}
+function startClock(mode, retry = false) {
   stopClock();
+  if (retry) resetAudio();
   try {
     unlock();
     ctx();
@@ -115,22 +142,68 @@ function startClock(mode) {
     M.bus.gain.value = prefs.sound ? 1 : 0;
     M.bus.connect(ac.destination);
   } catch {
+    M.bus = null;
     $('sync-note').textContent = 'Браузер не поддерживает звук. Визуальный метроном доступен.';
   }
   M.mode = mode;
+  M.retry = retry;
+  M.lastProgress = performance.now();
+  M.resumeRequested = false;
   M.next = nowSeconds() + .045;
   M.beat = 0;
   M.index = mode === 'play' ? S.index : 0;
+  M.hit = mode === 'play' ? S.hit : 0;
+  M.cycle = mode === 'play' ? S.cycle : 0;
   M.lastTime = nowSeconds();
   M.tick = setInterval(schedule, 25);
   schedule();
   pulse();
   drawMetro();
 }
+// Таймер занятия идёт по системным часам. После сна вкладки часы
+// Web Audio могут остановиться даже при состоянии running.
+function checkAudioClock(now) {
+  if (!M.bus || !ac) return true;
+  if (now !== M.lastTime && ac.state === 'running') {
+    M.lastProgress = performance.now();
+    M.retry = M.resumeRequested = false;
+    return true;
+  }
+  if (document.hidden) return true;
+  if (ac.state !== 'running' && ac.state !== 'closed' && !M.resumeRequested) {
+    M.resumeRequested = true;
+    ac.resume().catch(() => {});
+  }
+  if (ac.state !== 'closed' && performance.now() - M.lastProgress < 900) return true;
+  if (!M.retry) {
+    // Перестраиваем цепочку с отображаемой ноты, без перехода на следующий удар.
+    startClock(M.mode, true);
+  } else if (M.mode !== 'metro' && S?.run && prefs.sound) {
+    S.audioBlocked = true;
+    setRun(false);
+  } else {
+    // В беззвучном режиме сохраняем движение подсветки по системным часам.
+    M.bus.disconnect();
+    M.bus = null;
+    resetAudio();
+    M.queue.length = 0;
+    M.next = M.lastTime = nowSeconds();
+  }
+  return false;
+}
+function wakeAudio() {
+  if (!document.hidden && M.mode && ac && ac.state !== 'running') {
+    if (ac.state === 'closed') startClock(M.mode, true);
+    else ac.resume().catch(() => {});
+  }
+}
+document.addEventListener('visibilitychange', wakeAudio);
+window.addEventListener('pageshow', wakeAudio);
 // Звук запланирован заранее, разметка меняется только с наступлением доли.
 function schedule() {
   if (!M.mode) return;
   const now = nowSeconds();
+  if (!checkAudioClock(now)) return;
   if (now < M.lastTime || now - M.lastTime > .35) {
     M.next = now + .02;
     M.queue.length = 0;
@@ -143,18 +216,20 @@ function schedule() {
     const strong = prefs.accent && M.beat % prefs.meter === 0;
     if (M.bus && (solo || $('o-click').checked)) click(M.next, strong);
     let idx = null;
+    const {hit = 0, cycle = 0} = M;
     if (M.mode === 'play') {
       const per = S.exercise.per || 1;
       if (M.beat % per === 0) {
         idx = M.index;
-        if (M.bus && prefs.click && $('o-cue').checked) {
+        const plan = S.picks[cycle];
+        if (!hit && M.bus && prefs.click && $('o-cue').checked) {
           blips(changeCue(S.exercise, idx, S.begin, S.end), M.next);
         }
-        if (M.bus && $('o-notes').checked) playStep(S.exercise.seq[idx], M.next, seconds * per);
-        M.index = idx >= S.end ? S.begin : idx + 1;
+        if (M.bus && $('o-notes').checked) playStep(S.exercise.seq[idx], M.next, seconds * per, plan?.[idx]);
+        Object.assign(M, pickStep(plan, idx, hit, S.begin, S.end, cycle));
       }
     }
-    M.queue.push({at: M.next, beat: M.beat++, idx});
+    M.queue.push({at: M.next, beat: M.beat++, idx, hit, cycle});
     M.next += seconds;
   }
 }
@@ -162,9 +237,9 @@ function pulse() {
   if (!M.mode) return;
   const now = nowSeconds();
   while (M.queue.length && M.queue[0].at <= now) {
-    const {beat, idx} = M.queue.shift();
+    const {beat, idx, hit, cycle} = M.queue.shift();
     beats($(M.mode === 'metro' ? 'beats' : 'p-beats'), beat);
-    if (idx != null) showStep(idx);
+    if (idx != null) showStep(idx, hit, cycle);
   }
   M.frame = requestAnimationFrame(pulse);
 }
