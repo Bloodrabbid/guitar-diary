@@ -1,12 +1,15 @@
 'use strict';
 
-function pickingTips(ex) {
+function pickingTips(ex, legato) {
   const tips = [
     'При движении от 6-й струны к 1-й веди медиатор вниз (↓ Downstroke). На обратном пути бей вверх (↑ Upstroke).',
     'В режиме «Авто» играй по одному удару на струну, затем по два, три и четыре. После четырёх начни снова с одного.',
     'Стрелка в табах означает удар. Точка означает легато. Если ударов больше, чем нот, повтори ноту по счёту на экране.'
   ];
-  if (ex.n === 2) tips.push('При смене позиции на той же струне продолжай счёт. Пройди все шесть струн перед сменой числа ударов.');
+  if (!legato) {
+    tips.splice(1, 2, 'Играй каждую ноту медиатором. Число ударов выбирай под грифом. В режиме «Авто» оно растёт от одного до четырёх на каждую ноту.');
+  }
+  if (ex.n === 2 && legato) tips.push('При смене позиции на той же струне продолжай счёт. Пройди все шесть струн перед сменой числа ударов.');
   if (ex.n === 4) tips.push('Число ударов меняется после десяти повторов фигуры на паре струн.');
   if (ex.n >= 5 && ex.n <= 10 && ex.n !== 9) {
     tips.push('На одной струне чередуй направления по проходам. Первый проход — вниз, второй — вверх.');
@@ -59,7 +62,7 @@ function pickGroupStart(ex, i) {
 
 // Сохраняем номера шагов левой руки. На каждом шаге возможны легато,
 // один удар или несколько ударов подряд в темпе метронома.
-function pickingPlan(ex, begin, end, mode, cycle) {
+function pickingPlan(ex, begin, end, mode, cycle, legato = false) {
   if (mode === 'original') return null;
   const notes = [];
   const firstPass = pickPass(ex, begin);
@@ -70,6 +73,11 @@ function pickingPlan(ex, begin, end, mode, cycle) {
     const pass = cycle * passes + pickPass(ex, i) - firstPass;
     const level = mode === 'auto' ? 1 + pass % 4 : Number(mode);
     const dir = pickDirection(ex, i, pass);
+    if (!legato && !ex.legatoRequired) {
+      for (let j = i; j < after; j++) notes[j] = {dir, level, done:0, hits:level};
+      i = after;
+      continue;
+    }
     // Hammer-on и pull-off всегда звучат за счёт левой руки, даже
     // когда повтор фрагмента начинается со второй ноты пары.
     const canPick = st => st[2] !== 'h' && st[2] !== 'p';

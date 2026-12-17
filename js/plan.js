@@ -33,6 +33,10 @@ const coursePlan = () => ({slots: courseSlots(), work: 8, rest: 2, bpm: bpmValue
 const plan = () => P.auto ? coursePlan() : P.custom;
 const duration = (p, from = 0) => (p.slots.length - from) * p.work + Math.max(0, p.slots.length - from - 1) * p.rest;
 const pending = () => readData('pending', null);
+function savedTraining() {
+  const t = readData('training', null);
+  return t && choices[t.i] && t.played >= 0 && t.elapsed >= 0 && t.acc ? t : null;
+}
 const accMin = acc => Object.values(acc || {}).reduce((s, x) => s + Math.round(x / 60), 0);
 function getResume() {
   const o = readData('resume', null);
@@ -40,6 +44,9 @@ function getResume() {
     o.ids.every((id, i) => validSlot(slot(id, o.vars?.[i]))) ? o : null;
 }
 function renderHero() {
+  const training = savedTraining();
+  $('train-resume').hidden = !training;
+  $('train-resume').textContent = training ? mmss(Math.floor(training.played)) : '';
   const pp = plan(), rs = getResume(), from = rs?.i ?? P.from;
   const n = (rs?.ids.length ?? pp.slots.length) - from;
   const work = rs?.work ?? pp.work, rest = rs?.rest ?? pp.rest;

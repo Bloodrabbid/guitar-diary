@@ -1,12 +1,57 @@
 'use strict';
 
 const pl = $('pl');
+const fullscreen = $('p-full');
+const root = document.documentElement;
+let playerFullscreen = false;
+function updateFullscreen() {
+  const active = !!document.fullscreenElement;
+  if (!active) playerFullscreen = false;
+  fullscreen.title = active ? 'Выйти из полноэкранного режима' : 'На весь экран';
+  fullscreen.setAttribute('aria-label', fullscreen.title);
+  fullscreen.innerHTML = icon(active ? 'shrink' : 'expand');
+}
+fullscreen.hidden = !document.fullscreenEnabled || !root.requestFullscreen;
+fullscreen.onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else {
+      await root.requestFullscreen();
+      playerFullscreen = true;
+    }
+  } catch {
+    const note = $('fullscreen-note');
+    note.hidden = false;
+    setTimeout(() => { note.hidden = true; }, 4000);
+  }
+};
+document.addEventListener('fullscreenchange', updateFullscreen);
+pl.addEventListener('close', () => {
+  if (playerFullscreen && document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
+});
 let S = null, wake = null;
 const CUES = ['Кисть расслаблена, большой палец за грифом.', 'Каждая нота звучит чисто?', 'Держи пальцы низко над ладами.', 'Плечи опущены, дыши ровно.'];
 function startSolo(s) {
   const p = plan();
   startSession({...p, slots:[s], bpm:metro.bpm}, false, null, false);
 }
+const trainingSelect = $('training-exercise');
+trainingSelect.replaceChildren(...choices.map((s,i) => new Option(exerciseFor(s).t, i)));
+$('train').onclick = () => {
+  const saved = savedTraining();
+  startSession({slots:choices, training:true, bpm:saved?.bpm || metro.bpm, work:0, rest:0}, false, saved, false);
+};
+function changeTrainingExercise(index) {
+  if (!S?.training || index === S.i || !choices[index]) return;
+  if (S.run) tickPlayer();
+  stopClock();
+  S.i = index;
+  S.elapsed = S.cd = 0;
+  renderEx();
+  if (S.run) countIn();
+  keep();
+}
+trainingSelect.onchange = () => changeTrainingExercise(+trainingSelect.value);
 function startPlan(resume = null, from = P.from) {
   const p = resume ? {
     slots:resume.ids.map((id,i) => slot(id, resume.vars?.[i])),
@@ -18,18 +63,18 @@ function startPlan(resume = null, from = P.from) {
 }
 function startSession(p, course, at, isPlan) {
   stopClock();
-  if (at?.pickMode && [...pickMode.options].some(o => o.value === at.pickMode)) {
-    pickMode.value = at.pickMode;
-  }
   S = {
     ...p, slots:[...p.slots], course, plan:isPlan, i:at?.i || 0,
     ids:p.slots.map(s => s.id), vars:p.slots.map(s => s.variant),
-    acc:pending()?.acc || {}, run:false, saved:0, ts:0, started:false
+    acc:(p.training ? at?.acc : pending()?.acc) || {}, run:false, saved:0, ts:0, started:!!(p.training && at),
+    elapsed:at?.elapsed || 0, played:at?.played || 0
   };
   M.bpm = bpmValue(p.bpm);
   $('p-live').hidden = false;
   $('p-done').hidden = true;
-  pl.setAttribute('aria-labelledby','p-name');
+  pl.setAttribute('aria-labelledby', S.training ? 'p-count' : 'p-name');
+  $('training-total').hidden = trainingSelect.hidden = !S.training;
+  $('p-name').hidden = !!S.training;
   setPhase('work');
   if (at?.left > 0 && at.left < S.total) S.left = at.left;
   renderEx(at);
@@ -45,14 +90,30 @@ function setPhase(phase) {
   S.left = S.total = FAST && seconds ? (work ? 4 : 2) : seconds;
 }
 const pickMode = $('pick-mode');
-pickMode.value = store.get('pick-mode') || 'auto';
-if (!pickMode.value) pickMode.value = 'auto';
+const legatoToggle = $('o-legato');
+function configurePicking(ex, at) {
+  S.legato = !!ex.legatoRequired || store.get('legato') === '1';
+  legatoToggle.checked = S.legato;
+  legatoToggle.disabled = !!ex.legatoRequired;
+  $('legato-option').title = ex.legatoRequired ? 'Для этого приёма легато обязательно' : '';
+  const unit = S.legato ? 'струну' : 'ноту';
+  pickMode.setAttribute('aria-label', 'Удары медиатором на ' + unit);
+  for (const option of pickMode.options) {
+    if (+option.value) option.textContent = option.value + ' на ' + unit;
+  }
+  S.pickKey = S.legato ? 'pick-mode' : 'note-pick-mode';
+  const restored = at?.legato === S.legato && at.pickMode;
+  pickMode.value = restored || store.get(S.pickKey);
+  if (!pickMode.value) pickMode.value = S.legato ? 'auto' : '1';
+  $('legato-option').hidden = pickMode.value === 'original' && !ex.legatoRequired;
+}
 function preparePicks() {
-  S.picks = [0,1,2,3].map(cycle => pickingPlan(S.exercise, S.begin, S.end, pickMode.value, cycle));
+  S.picks = [0,1,2,3].map(cycle => pickingPlan(S.exercise, S.begin, S.end, pickMode.value, cycle, S.legato));
 }
 function renderEx(at) {
   const current = S.slots[S.i], raw = EX[current.id-1];
   const full = exerciseFor(current);
+  configurePicking(full, at);
   const picking = pickMode.value !== 'original';
   $('p-picking').hidden = false;
   const nextRound = full.seq.findIndex(step => step[7] > 1);
@@ -70,13 +131,14 @@ function renderEx(at) {
   preparePicks();
   S.cycle = Number.isInteger(at?.cycle) && at.cycle >= 0 && at.cycle < 4 ? at.cycle : 0;
   S.hit = clamp(at?.hit || 0, 0, Math.max(0, (S.picks[S.cycle]?.[S.index].hits || 1) - 1));
-  $('p-count').textContent = S.plan ? (S.course ? 'Курс' : 'Свой план') + ' · ' + (S.i+1) + ' из ' + S.ids.length : 'Свободная практика';
+  $('p-count').textContent = S.training ? 'Тренировка' : S.plan ? (S.course ? 'Курс' : 'Свой план') + ' · ' + (S.i+1) + ' из ' + S.ids.length : 'Свободная практика';
+  if (S.training) trainingSelect.value = S.i;
   $('p-name').textContent = e.t;
   $('p-goal').textContent = e.hold || !picking ? e.g :
     [5,6,7,8,10].includes(e.n) ? 'На одной струне меняй штрих после прохода. Сначала ↓ Downstroke, затем ↑ Upstroke.' :
     'К 1-й струне — ↓ Downstroke, к 6-й — ↑ Upstroke.';
-  $('p-vars').hidden = !raw.vars || S.course;
-  if (raw.vars) {
+  $('p-vars').hidden = !raw.vars || S.course || !!S.training;
+  if (raw.vars && !S.training) {
     $('p-vars').replaceChildren(...raw.vars.map((v,i) => {
       const b = document.createElement('button');
       b.textContent = v.name;
@@ -90,13 +152,13 @@ function renderEx(at) {
       return b;
     }));
   }
-  const tips = picking ? pickingTips(e) : e.tips;
+  const tips = picking ? pickingTips(e, S.legato) : e.tips;
   $('p-tips').replaceChildren(...tips.map(t => Object.assign(document.createElement('li'),{textContent:t})));
   $('p-watch').replaceChildren(Object.assign(document.createElement('b'), {textContent:'Частая ошибка. '}),
     picking && e.n >= 12 ? 'Медиатор задевает соседнюю струну при возврате. Возвращай кисть свободно, над струной.' : e.w);
   $('p-q').textContent = e.q || '';
   $('p-q').hidden = !e.q;
-  $('p-next').hidden = S.i === S.ids.length-1 || S.course;
+  $('p-next').hidden = !S.training && (S.i === S.ids.length-1 || S.course);
   $('b-dn').hidden = $('b-up').hidden = S.course;
   $('p-bpm').readOnly = S.course;
   tempoDisplay($('p-bpm'), M.bpm);
@@ -145,9 +207,16 @@ $('p-diag').onclick = ev => {
   const step = ev.target.closest('[data-step]');
   if (step) seek(+step.dataset.step);
 };
+legatoToggle.onchange = () => {
+  if (S.exercise.legatoRequired) return;
+  store.set('legato', legatoToggle.checked ? '1' : '0');
+  renderEx({index:S.index, begin:S.begin, end:S.end, cycle:S.cycle});
+  if (S.run && !S.cd) startClock('play');
+  keep();
+};
 pickMode.onchange = () => {
   const original = !S.picks[0];
-  store.set('pick-mode', pickMode.value);
+  store.set(S.pickKey, pickMode.value);
   const resize = [13,14].includes(S.exercise.n) && original !== (pickMode.value === 'original');
   const index = resize ? (original ? Math.floor(S.index / 4) : S.index * 4) : S.index;
   renderEx(resize ? {index} : {index, begin:S.begin, end:S.end, cycle:S.cycle});
@@ -194,13 +263,16 @@ $('step-back').onclick = () => seek(S.index-1);
 $('step-forward').onclick = () => seek(S.index+1);
 function drawTimer() {
   const rest = S.phase === 'rest';
-  $('p-time').textContent = S.cd > 0 ? Math.ceil(S.cd / S.tickLength) : mmss(Math.max(0, Math.ceil(S.left)));
-  $('p-ring').style.strokeDashoffset = 339.3 * (1 - (S.total ? S.left / S.total : 0));
+  if (S.training) $('training-time').textContent = mmss(Math.floor(S.played));
+  const seconds = S.training ? Math.floor(S.elapsed) : Math.max(0, Math.ceil(S.left));
+  $('p-time').textContent = S.cd > 0 ? Math.ceil(S.cd / S.tickLength) : mmss(seconds);
+  const fraction = S.training ? S.elapsed % 60 / 60 : S.total ? S.left / S.total : 0;
+  $('p-ring').style.strokeDashoffset = 339.3 * (1 - fraction);
   $('p-ringbox').classList.toggle('rest',rest);
-  $('p-phase').textContent = S.cd > 0 ? 'Приготовься' : rest ? 'Отдых' : !S.run && S.started ? 'Пауза' : 'Работа';
+  $('p-phase').textContent = S.cd > 0 ? 'Приготовься' : rest ? 'Отдых' : !S.run && S.started ? 'Пауза' : S.training ? 'Упражнение' : 'Работа';
   const cue = S.audioBlocked ? 'Браузер приостановил звук. Нажми «Вернуть звук», чтобы продолжить.' :
     rest ? 'Расслабь кисти' : !prefs.sound ? 'Звук выключен в настройках' :
-    S.run ? CUES[Math.floor((S.total - S.left) / 45) % CUES.length] : 'Пробел — играть или поставить на паузу';
+    S.run ? CUES[Math.floor((S.training ? S.elapsed : S.total - S.left) / 45) % CUES.length] : 'Пробел — играть или поставить на паузу';
   if ($('p-cue').textContent !== cue) $('p-cue').textContent = cue;
   const btn = $('p-go'), label = S.run ? 'Пауза' : S.audioBlocked ? 'Вернуть звук' : S.started ? 'Продолжить' : 'Старт';
   if (btn.textContent !== label) btn.innerHTML = icon(S.run ? 'pause' : 'play') + label;
@@ -221,6 +293,7 @@ async function screenLock() {
   } catch { /* Браузер может не разрешить блокировку экрана. */ }
 }
 function setRun(on) {
+  if (S.training && S.run && !on) tickPlayer();
   S.run = on;
   S.ts = performance.now();
   S.cd = 0;
@@ -242,16 +315,20 @@ function setRun(on) {
 }
 function keep() {
   if (!S?.exercise || S.manual) return;
-  store.set('pending', Object.keys(S.acc).length ? JSON.stringify({acc:S.acc,bpm:M.bpm}) : '');
-  if (!S.plan) return;
+  if (!S.training) {
+    store.set('pending', Object.keys(S.acc).length ? JSON.stringify({acc:S.acc,bpm:M.bpm}) : '');
+    if (!S.plan) return;
+  }
   const rest = S.phase === 'rest', i = rest ? S.i+1 : S.i;
   const data = {
     d:new Date().toDateString(), ids:S.ids, vars:S.vars, course:S.course, i, bpm:M.bpm, work:S.work, rest:S.rest,
     left:rest ? 0 : Math.ceil(S.left), index:rest ? 0 : S.index,
-    pickMode:pickMode.value, cycle:rest ? 0 : S.cycle, hit:rest ? 0 : S.hit,
+    pickMode:pickMode.value, legato:S.legato, cycle:rest ? 0 : S.cycle, hit:rest ? 0 : S.hit,
     begin:rest ? undefined : S.begin, end:rest ? undefined : S.end
   };
-  store.set('resume', !S.complete && i < S.ids.length ? JSON.stringify(data) : '');
+  if (S.training) {
+    if (S.played > 0 && !S.complete) store.set('training', JSON.stringify({...data,played:S.played,elapsed:S.elapsed,acc:S.acc}));
+  } else store.set('resume', !S.complete && i < S.ids.length ? JSON.stringify(data) : '');
 }
 function advance(skip) {
   stopClock();
@@ -263,7 +340,7 @@ function advance(skip) {
   if (S.phase === 'work' && !skip && S.rest) {
     setPhase('rest');
     $('p-step').textContent = 'Дальше · ' + slotName(S.ids,S.vars,S.i+1);
-    $('loop').hidden = $('p-vars').hidden = $('round-options').hidden = $('p-picking').hidden = true;
+    $('legato-option').hidden = $('loop').hidden = $('p-vars').hidden = $('round-options').hidden = $('p-picking').hidden = true;
     $('p-diag').inert = true;
     $('position').disabled = $('step-back').disabled = $('step-forward').disabled = true;
     drawTimer();
@@ -283,14 +360,17 @@ function tickPlayer() {
     S.cd = Math.max(0, S.cd-dt);
     if (!S.cd) startClock('play');
   } else {
-    const elapsed = Math.min(S.left, dt);
-    S.left -= elapsed;
+    const elapsed = S.training ? dt : Math.min(S.left, dt);
+    if (S.training) {
+      S.played += elapsed;
+      S.elapsed += elapsed;
+    } else S.left -= elapsed;
     if (S.phase === 'work') {
       const id = S.ids[S.i];
       S.acc[id] = (S.acc[id] || 0) + elapsed;
     }
     if (now - S.saved > 4000) { S.saved = now; keep(); }
-    if (S.left <= 0) return advance(false);
+    if (!S.training && S.left <= 0) return advance(false);
   }
   drawTimer();
 }
@@ -301,7 +381,7 @@ function adjustTempo(bpm) {
   tempoDisplay($('p-bpm'), M.bpm);
 }
 $('p-go').onclick = () => setRun(!S.run);
-$('p-next').onclick = () => advance(true);
+$('p-next').onclick = () => S.training ? changeTrainingExercise((S.i + 1) % S.slots.length) : advance(true);
 $('p-fin').onclick = () => finish();
 $('p-bpm').onchange = e => adjustTempo(e.target.value);
 $('b-dn').onclick = () => adjustTempo(M.bpm-1);

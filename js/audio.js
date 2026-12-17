@@ -62,7 +62,7 @@ function blips(count, time) {
 }
 
 const prefs = {
-  sound: true, click: 75, notes: 80, accent: true, lead: '3', meter: 4, lefty: false,
+  sound: true, click: 75, notes: 80, playNotes: true, accent: true, lead: '3', meter: 4, lefty: false,
   ...readData('settings', {})
 };
 const M = {mode: null, queue: [], bpm: 50, bus: null, tick: null, frame: null};
@@ -93,7 +93,7 @@ $('restart-audio').onclick = () => {
   }
 };
 $('prefs-open').onclick = $('p-settings').onclick = openPrefs;
-for (const [id, key] of [['accent','accent'],['lefty','lefty'],['sound','sound'],['lead','lead'],['click-volume','click'],['note-volume','notes']]) {
+for (const [id, key] of [['accent','accent'],['lefty','lefty'],['sound','sound'],['o-notes','playNotes'],['lead','lead'],['click-volume','click'],['note-volume','notes']]) {
   const el = $(id);
   if (el.type === 'range') setRange(el, prefs[key]);
   else if (el.type === 'checkbox') el.checked = prefs[key];

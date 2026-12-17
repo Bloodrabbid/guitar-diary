@@ -10,7 +10,7 @@ const source = ['exercises', 'picking', 'diagram'].map(name =>
   readFileSync(join(__dirname, '../js/' + name + '.js'), 'utf8')).join('\n');
 const {EX, pickingPlan, pickStep, diagram} = vm.runInNewContext(
   source + '\n;({EX, pickingPlan, pickStep, diagram})', {prefs:{lefty:false}});
-const plan = (n, mode = 'auto', cycle = 0) => pickingPlan(EX[n-1], 0, EX[n-1].seq.length-1, mode, cycle);
+const plan = (n, mode = 'auto', cycle = 0) => pickingPlan(EX[n-1], 0, EX[n-1].seq.length-1, mode, cycle, true);
 const hits = notes => notes.reduce((total, note) => total + note.hits, 0);
 
 test('Четыре прохода хроматики, оба разворота и новый цикл', () => {
@@ -70,7 +70,7 @@ test('Оба варианта фигур, все 15 упражнений, фра
   for (const ex of EX.flatMap(e => e.vars ? e.vars.map(v => ({...e,...v})) : [e])) {
     assert.equal(pickingPlan(ex,0,ex.seq.length-1,'original',0), null);
     for (const k of [1,2,3,4]) {
-      const notes = pickingPlan(ex,0,ex.seq.length-1,String(k),0);
+      const notes = pickingPlan(ex,0,ex.seq.length-1,String(k),0,true);
       assert.equal(notes.length, ex.seq.length);
       assert.equal(notes[0].dir, -1, ex.t + ' начинается с Downstroke');
       assert.ok(notes.every(n => n.level === k && Math.abs(n.dir) === 1 && n.hits >= 0 && n.done + n.hits <= k));
@@ -81,4 +81,18 @@ test('Оба варианта фигур, все 15 упражнений, фра
   assert.equal(plan(11)[6].dir, 1);
   assert.equal(plan(5, 'auto', 1)[0].dir, 1);
   assert.equal(pickStep(null,1,0,1,3,0).index, 2);
+});
+
+test('По умолчанию все ноты медиатором, кроме специальных приёмов', () => {
+  for (const ex of EX) {
+    const notes = pickingPlan(ex, 0, ex.seq.length-1, '1', 0);
+    if ([5,6].includes(ex.n)) {
+      assert.equal(notes[1].hits,0);
+      assert.equal(notes[0].hits,1);
+    } else {
+      assert.ok(notes.every(p => p.hits === 1),ex.t);
+      const repeated = pickingPlan(ex, 0, ex.seq.length-1, '3', 0);
+      assert.ok(repeated.every(p => p.hits === 3),ex.t);
+    }
+  }
 });

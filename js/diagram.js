@@ -1,13 +1,13 @@
 'use strict';
 
-function diagram(ex, act, big) {
+function diagram(ex, act, big, width = 386) {
   const cur0 = ex.seq[act == null ? 0 : act], grp = cur0[4], steps = grp == null ? ex.seq : ex.seq.filter((x) => x[4] === grp);
   const fs = steps.flatMap((x) => x[2] === 'sl' ? [x[1], x[1] + x[3]] : [x[1]]);
   let lo = Math.max(0, Math.min(...fs) - 1), hi = Math.max(...fs);
   if (ex.seq.some((x) => x[2] === 'hm')) hi++;
   if (hi - lo < 4) hi = lo + 4;
   if (ex.win) [lo, hi] = ex.win(cur0);
-  const n = hi - lo, W = big ? 386 : 226, H = big ? 179 : 110, L = big ? 42 : (fs.includes(0) ? 30 : 12), R = ex.dir ? (big ? 24 : 17) : 12, T = big ? 17 : 14, B = big ? 36 : 14, r = big ? 9.6 : 6.1;
+  const n = hi - lo, W = big ? width : 226, H = big ? 179 : 110, L = big ? 42 : (fs.includes(0) ? 30 : 12), R = ex.dir ? (big ? 24 : 17) : 12, T = big ? 17 : 14, B = big ? 36 : 14, r = big ? 9.6 : 6.1;
   const cw = (W - L - R) / n, sy = (H - T - B) / 5;
   const X = (f, hm) => f === 0 ? L - (big ? 14 : 10) : L + (f - lo - (hm ? 0 : .5)) * cw, Y = (s) => T + (s - 1) * sy;
   let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Схема на грифе"><rect width="${W}" height="${H}" fill="#111214"/><rect x="${L}" y="${T - 6}" width="${W - L - R}" height="${H - T - B + 12}" fill="${big ? '#292323' : '#16171a'}"/>`;
@@ -59,7 +59,7 @@ function drawNotation(ex, index) {
   const tab = $('use-tab').getAttribute('aria-pressed') === 'true';
   box.classList.toggle('tablature',tab);
   if (!tab) {
-    box.innerHTML = diagram(ex,index,true);
+    box.innerHTML = diagram(ex,index,true,neckWidth);
     return;
   }
   const marks = {h:'H', p:'P', b1:'½↑', b2:'1↑', v:'~', d:'↓', u:'↑', mid:'m', T:'p', i:'i', m:'m', a:'a', hm:'◇', ref:'◎'};
@@ -79,4 +79,18 @@ function drawNotation(ex, index) {
     </button>`;
   });
   box.innerHTML = `<div class="tab-labels">${labels}</div>` + columns.join('');
+}
+
+// Сохраняем круглые обозначения пальцев и расширяем сами лады.
+let neckWidth = 386;
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(([entry]) => {
+    const {width, height} = entry.contentRect;
+    if (!height || !S?.exercise || $('p-live').hidden || $('p-diag').classList.contains('tablature')) return;
+    const next = Math.max(386, Math.round(179 * width / height));
+    if (next !== neckWidth) {
+      neckWidth = next;
+      drawNotation(S.exercise, S.index);
+    }
+  }).observe($('p-diag'));
 }

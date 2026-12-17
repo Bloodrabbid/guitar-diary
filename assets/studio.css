@@ -55,7 +55,7 @@ h2{font-size:22px;font-weight:650;line-height:1.25}
 .link:hover,.plan-foot a:hover,.mut a:hover{text-decoration:underline}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad)}
 .heading{gap:12px}
-.heading>:last-child,.pl-head #p-settings{margin-left:auto}
+.heading>:last-child,.pl-head #p-full,.pl-head #p-full[hidden]+#p-settings{margin-left:auto}
 .heading h2:only-child,.pl-head #p-x{margin:0}
 .heading .ic{width:22px;height:22px}
 h2 .ic,.date .ic,.metrics .ic,.reminder .ic,.eyebrow{color:var(--acc)}
@@ -239,8 +239,21 @@ select{cursor:pointer}
 
 /* Плеер */
 .pl{width:min(996px,96vw);max-height:94dvh;padding:0}
+.pl:has(#p-live:not([hidden])){inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0}
+.pl-head .tool{margin-right:0}
+#training-total{display:inline-flex;align-items:center;gap:9px;font-size:15px;color:var(--mut);border-left:1px solid #46464c;padding-left:16px}
+#training-time{font-size:22px;color:var(--ink)}
+#training-exercise{width:100%;max-width:100%;background-color:transparent;font-size:clamp(19px,2vw,30px);font-weight:650;letter-spacing:-.03em;line-height:1.2;cursor:pointer}
+#training-exercise option{background:var(--card);font-size:16px}
+.legato{display:inline-flex;align-items:center;gap:9px;cursor:pointer;font-size:15px;min-height:40px}
+.legato:has(input:disabled){color:var(--mut);cursor:default}
+.legato input:disabled{cursor:default;opacity:.75}
+.legato input:checked{background:var(--acc)}
+.legato input:checked:before{background:#171619}
+#train-resume{font-variant-numeric:tabular-nums;color:var(--acc)}
 .pl-in{padding:18px clamp(18px,2.5vw,32px) 32px}
-.pl-head{margin:0 0 4px!important}
+.pl-head{margin:0 0 4px!important;position:sticky;top:0;z-index:2;background:var(--card)}
+#fullscreen-note{position:absolute;right:0;top:100%;max-width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:14px}
 .pl h2{font-size:clamp(24px,3vw,34px);line-height:1.15;letter-spacing:-.035em}
 #p-goal,#d-sum{margin-top:8px}
 .pl-grid{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(273px,1fr);grid-template-areas:"a c" "b c";gap:12px 24px;align-items:start;grid-template-rows:auto 1fr;margin-top:20px}
@@ -255,8 +268,9 @@ select{cursor:pointer}
   #pick-stroke{font-size:15px}
   #pick-count,#pick-mode{font-size:13px}
 }
-.pb{grid-area:b}
-#round-options{margin-bottom:10px}
+.pb{grid-area:b;display:flex;flex-wrap:wrap;gap:10px;align-items:start}
+.pb details{flex:1 1 auto}
+.pb details[open]{flex-basis:100%}
 #round-options .tg{flex-wrap:wrap;justify-content:flex-start;gap:2px 20px}
 .ctl{grid-area:c;display:grid;align-items:center;justify-items:center;gap:12px;padding:18px;border-radius:16px;background:#121316;border:1px solid var(--line)}
 #p-diag{background:#111214;border:1px solid var(--line);padding:10px;border-radius:16px}
@@ -290,7 +304,7 @@ select{cursor:pointer}
 .ctl .acts,.tg{justify-content:center;width:100%;gap:8px}
 .tg{gap:14px}
 .tg label{font-size:14px;gap:7px}
-.ctl .acts .btn{flex:1;padding:10px 8px}
+.ctl .acts .btn{flex:1 0 auto;padding:10px 8px;gap:6px}
 .ctl .link{flex-basis:100%;justify-content:center;color:var(--mut)}
 .ctl .link:hover{color:var(--ink)}
 .cue{text-align:center;min-height:3em;font-size:13px}
@@ -406,7 +420,7 @@ select{cursor:pointer}
   .tg input{width:17px;height:17px}
   .tg input:checked::after{top:1px;left:4px}
   .ctl .acts{grid-column:1/-1;margin-top:6px}
-  .ctl .acts .link{flex-basis:auto;padding:0 4px}
+  .ctl .acts .link{padding:0 4px}
   .cue{display:none}
   .cols3,.kpis{gap:12px}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -502,11 +516,12 @@ select{cursor:pointer}
 #pitch-hint{min-height:3em;margin:16px 0;font-size:15px}
 #listen{width:100%;margin-bottom:12px}
 
-.view-toggle{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.view-toggle{display:flex;gap:10px 18px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.view-toggle .vars{margin:0}
 .vars button{padding:6px 12px}
-#p-diag.tablature{display:flex;align-items:stretch;aspect-ratio:2.12;padding:8% 3%;position:relative}
+#p-diag.tablature{display:flex;width:100%;min-width:0;align-items:stretch;aspect-ratio:2.12;padding:8% 3%;position:relative}
 .tab-col,.tab-labels{display:grid;grid-template-rows:repeat(6,1fr);align-items:center;justify-items:center;position:relative}
-.tab-col{flex:1;font-size:18px;border-radius:6px;font-weight:600}
+.tab-col{flex:1;min-width:0;font-size:18px;border-radius:6px;font-weight:600}
 .tab-col:disabled{opacity:1}
 .tab-col::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent calc(50% - .5px),#737279 0 calc(50% + .5px),transparent 0) 0 0/100% calc(100% / 6)}
 .tab-col b{z-index:1;padding-inline:4px;background:#111214;line-height:1.15}
@@ -523,4 +538,80 @@ select{cursor:pointer}
   .tab-col{font-size:14px}
   .view-toggle{gap:0 8px}
   .vars button{font-size:13px;padding:5px 8px}
+}
+
+
+/* Плеер подстраивает гриф под доступную высоту окна. */
+@media(min-width:741px){
+  .pl:has(#p-live:not([hidden])) .pl-in{padding:clamp(10px,2vh,28px) clamp(20px,3vw,72px)}
+  #p-live{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px}
+  #p-name,#training-exercise{grid-area:1/1;align-self:center}
+  #p-goal{grid-area:2/1;font-size:clamp(14px,1.15vw,19px)}
+  .view-toggle{grid-area:1/2/3/3;align-self:center;max-width:40vw}
+  .pl-grid{grid-column:1/-1;grid-template-columns:minmax(0,1fr) clamp(280px,24vw,470px);gap:14px clamp(16px,2vw,42px);margin-top:clamp(14px,2.5vh,36px)}
+  #p-diag{height:clamp(220px,calc(100dvh - clamp(390px, 22vw, 470px)),46vw)}
+  #p-diag svg{height:100%}
+  #p-diag.tablature{aspect-ratio:auto;padding:clamp(30px,5vh,58px) 3%}
+  .tab-col{font-size:clamp(18px,1.7vw,33px)}
+  .tab-mark,.tab-col small,.tab-labels{font-size:clamp(13px,1.15vw,21px)}
+  .ctl{min-height:100%;gap:clamp(8px,1.6vh,22px);align-content:space-evenly;padding:clamp(12px,1.4vw,28px)}
+  .ring{width:min(85%,29dvh)}
+  .ring-in .num{font-size:clamp(32px,min(4.2vw,6.2dvh),74px)}
+  .ring-in .mut,.ctl .tg label{font-size:clamp(14px,1.05vw,19px)}
+  .ctl .tempo input{font-size:clamp(32px,3vw,52px)}
+  .ctl .acts .btn{font-size:clamp(15px,1.1vw,22px);min-height:clamp(48px,6vh,72px)}
+  #pick-stroke{font-size:clamp(18px,1.45vw,28px)}
+  #pick-count,.step,.scrub .num{font-size:clamp(15px,1.2vw,22px)}
+  .step{min-height:1.6em}
+  .cue{min-height:0}
+  .pb details[open]{flex-basis:100%}
+}
+@media(min-width:741px) and (max-height:800px){
+  .pl:has(#p-live:not([hidden])) .pl-in{padding-block:8px}
+  .pl h2{font-size:26px}
+  .pl-grid{margin-top:12px;row-gap:8px}
+  #p-diag{height:clamp(205px,calc(100dvh - 340px),40vw)}
+  .ctl{gap:8px;padding-block:10px}
+  .ring{width:min(80%,23dvh)}
+  .scrub{margin-block:0}
+  .cue{display:none}
+}
+@media(min-width:741px) and (max-height:520px){
+  .pl:has(#p-live:not([hidden])) .pl-in{padding:4px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left))}
+  .pl-head .tool{height:32px}
+  #training-exercise,.pl h2{font-size:18px;padding-block:4px;min-height:32px}
+  #p-goal{font-size:12px;margin-top:3px}
+  .pl-grid{margin-top:6px;grid-template-columns:minmax(0,1fr) 270px}
+  .ctl{min-height:0;gap:6px;padding:10px;grid-template-columns:84px minmax(0,1fr)}
+  .ring{grid-area:1/1/3/2;width:84px}
+  .ring-in .num{font-size:23px}
+  .ring-in .mut{font-size:11px}
+  .ctl .tempo input{font-size:24px}
+  .ctl .tempo .square{width:32px;height:32px}
+  .ctl .tempo,.ctl .tempo label{gap:2px;font-size:11px}
+  .ctl .acts,.ctl .tg{grid-column:1/-1}
+  .ctl .acts .btn{min-height:40px;font-size:14px}
+  .ctl .tg label{font-size:13px}
+  #p-diag{height:clamp(140px,calc(100dvh - 218px),230px);padding:4px}
+  .picking{margin-top:3px}
+  #pick-mode{min-height:32px}
+}
+@media(max-width:740px){
+  .pl-head{gap:6px}
+  .pl-head .tool{width:34px}
+  #training-total{gap:4px;padding-left:7px;font-size:12px}
+  #training-time{font-size:17px}
+  #p-count{font-size:11px}
+  .view-toggle{justify-content:space-between;margin-top:9px}
+  #p-vars{flex-basis:100%}
+  .legato{font-size:14px}
+  .pb details{flex-basis:100%}
+  #loop{margin-top:0}
+  #p-goal{font-size:13px}
+  .hero .acts #manual{flex-basis:100%;width:auto;min-height:36px;border:none;background:none;color:var(--mut)}
+  .hero .acts #manual span{display:inline}
+}
+@media(max-width:380px){
+  #training-total{font-size:0;padding-left:4px}
+  .pl-head{gap:2px}
 }

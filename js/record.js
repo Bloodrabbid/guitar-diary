@@ -1,25 +1,41 @@
 'use strict';
 
 /* ---------- итоги и запись ---------- */
+function clearRecordedTime(session) {
+  if (session.manual) return;
+  if (session.training) session.complete = true;
+  store.set(session.training ? 'training' : 'pending', '');
+  session.acc = {};
+}
+// Короткие подходы суммируются до округления. Остаток получает упражнение
+// с наибольшей неполной минутой, чтобы итог совпадал с общим таймером.
+function trainingMinutes(session) {
+  const entries = Object.entries(session.acc).sort((a,b) => b[1] % 60 - a[1] % 60);
+  const result = Object.fromEntries(entries.map(([id,t]) => [id, Math.floor(t/60)]));
+  const extra = Math.round(session.played/60) - Object.values(result).reduce((sum,n) => sum+n, 0);
+  for (const [id] of entries.slice(0, Math.max(0,extra))) result[id]++;
+  return result;
+}
 function finish() {
-  const auto = accMin(S.acc) > 0 && (localOnly() || (S.course && store.get('pin') && last));
   setRun(false);
-  keep();
+  const auto = (S.training ? Math.round(S.played/60) : accMin(S.acc)) > 0 && (localOnly() || (S.course && store.get('pin') && last));
   openDone(false);
   if (auto) $('d-form').requestSubmit();
 }
 function openDone(manual, draft = null) {
   stopClock();
   pl.setAttribute('aria-labelledby', 'd-title');
+  $('training-total').hidden = true;
   pl.scrollTop = 0;
   if (!S) S = {ids: [], i: 0, acc: {}, run: false, phase: 'work', manual: true};
   S.draft = draft;
   $('p-live').hidden = true; $('p-done').hidden = false; $('d-after').hidden = true; $('d-form').hidden = false; $('p-count').textContent = '';
   const acc = manual ? {} : S.acc, ids = manual ? EX.map((e) => e.n) : EX.map((e) => e.n).filter((n) => acc[n] > 0);
-  const tot = ids.reduce((s, n) => s + Math.round((acc[n] || 0) / 60), 0);
+  const rounded = S.training ? trainingMinutes(S) : Object.fromEntries(ids.map(n => [n, Math.round((acc[n] || 0) / 60)]));
+  const tot = ids.reduce((s, n) => s + rounded[n], 0);
   $('d-title').textContent = manual ? 'Записать вручную' : 'Занятие окончено';
   $('d-sum').textContent = manual ? 'Введи минуты по упражнениям. Они прибавятся к тому, что уже записано за выбранный день.' : tot ? `Работа без пауз и отдыха: ${tot} мин. Минуты прибавятся к записанным за выбранный день.` : 'Меньше минуты работы — записывать пока нечего.';
-  $('d-list').replaceChildren(...ids.map((n) => { const l = document.createElement('label'); l.innerHTML = `<span>${n}. ${EX[n - 1].t}<small data-now="${n}"></small></span><input type="number" inputmode="numeric" min="0" max="600" data-n="${n}" value="${manual ? '' : Math.round(acc[n] / 60)}" placeholder="мин">`; return l; }));
+  $('d-list').replaceChildren(...ids.map((n) => { const l = document.createElement('label'); l.innerHTML = `<span>${n}. ${EX[n - 1].t}<small data-now="${n}"></small></span><input type="number" inputmode="numeric" min="0" max="600" data-n="${n}" value="${manual ? '' : rounded[n]}" placeholder="мин">`; return l; }));
   if (draft) {
     $('d-title').textContent = 'Занятие на устройстве';
     $('d-sum').textContent = 'Сохранено ' + new Date(draft.date).toLocaleString('ru-RU') + '. Проверь день и минуты.';
@@ -29,7 +45,7 @@ function openDone(manual, draft = null) {
   updateSaveMode(draft?.key || todayKey() || activeTable() + '|' + DAY());
   $('d-msg').textContent = ''; $('d-msg').className = 'msg';
   $('d-drop').textContent = manual ? 'Отмена' : 'Не сохранять';
-  const rs = manual ? null : getResume();
+  const rs = manual || S.training ? null : getResume();
   $('d-more').hidden = !rs;
   if (rs) $('d-cont').textContent = `Продолжить занятие: ${slotName(rs.ids, rs.vars, rs.i)}` + (rs.left ? ` · осталось ${mmss(rs.left)}` : '');
   if (!pl.open) pl.showModal();
@@ -74,10 +90,7 @@ function saveLocal(session, key, msg) {
     msg.textContent = 'Недостаточно места на устройстве. Освободи место и повтори сохранение.';
     return;
   }
-  if (!session.manual) {
-    store.set('pending', '');
-    session.acc = {};
-  }
+  clearRecordedTime(session);
   $('d-form').hidden = true;
   $('d-sum').textContent = 'Сохранено на устройстве · ' + Object.values(minutes).reduce((a,b) => a+b,0) +
     ' мин. После подключения открой «Сегодня» → «На устройстве».';
@@ -88,7 +101,7 @@ function showNow() { const c = last && last.cur[$('d-day').value]; document.quer
 $('d-day').addEventListener('change', showNow);
 $('manual').addEventListener('click', () => { S = null; openDone(true); });
 $('pend').addEventListener('click', () => { const p = pending(); if (!p) return; S = {ids: [], i: 0, acc: p.acc, run: false, phase: 'work'}; M.bpm = p.bpm || targetBpm(); openDone(false); });
-$('d-drop').addEventListener('click', () => { if (S && !S.manual) store.set('pending', ''); S = null; pl.close(); renderHero(); });
+$('d-drop').addEventListener('click', () => { if (S) clearRecordedTime(S); S = null; pl.close(); renderHero(); });
 $('d-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   if ($('d-save').disabled || $('d-form').hidden) return;
@@ -158,10 +171,7 @@ $('d-form').addEventListener('submit', async (ev) => {
     Object.assign(c.ex, minutes);
     c.minutes = (c.minutes || 0) + added;
     if (body.bpm != null) c.bpm = body.bpm;
-    if (!session.manual) {
-      store.set('pending', '');
-      session.acc = {};
-    }
+    clearRecordedTime(session);
     msg.textContent = `Записано в дневник: ${added} мин, день ${c.day}-е.`;
     $('d-form').hidden = true; $('d-after').hidden = false; $('d-sum').textContent = msg.textContent;
     $('d-after-str').textContent = '';
