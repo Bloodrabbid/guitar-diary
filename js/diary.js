@@ -57,7 +57,10 @@ function analyse(v) {
     days: sessions.filter((r) => r.minutes > 0).length, daysLeft: Math.max(0, Math.ceil((G.goal * 60 - minutes) / G.daily)),
     toStrings: Math.round((G.str - (minutes / 60) % G.str) * 10) / 10}};
 }
-let last = null;
+const savedDiary = testDiary ? null : readData('diary-v1', null);
+let last = savedDiary?.data?.summary && savedDiary.data.cur && savedDiary.data.tabs ? savedDiary.data : null;
+let diaryTime = last ? savedDiary.time : 0;
+let diaryLive = false, loadId = 0;
 const DAY = () => new Date().getDate();
 function activeTable() {
   if (!last) return 1;
@@ -133,28 +136,47 @@ function renderTempo() {
 
 /* ---------- загрузка и вкладки ---------- */
 $('sheet-link').href = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${GID}`;
+function showDiaryOffline() {
+  const stamp = diaryTime ? new Date(diaryTime).toLocaleString('ru-RU', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
+  $('err').hidden = false;
+  $('err-text').textContent = last ? 'Нет связи с дневником. Показана копия от ' + stamp + '.' :
+    'Дневник недоступен. Можно тренироваться и сохранять занятия на этом устройстве.';
+  $('sync-note').textContent = $('err-text').textContent;
+  $('stamp').textContent = last ? ' · копия от ' + stamp : ' · нет связи';
+  $('retry-diary').hidden = false;
+  if (!last) $('p-head').textContent = 'Дневник недоступен';
+}
 async function load() {
+  const id = ++loadId;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
   $('sync-note').textContent = 'Загружаем дневник…';
   try {
-    const res = await fetch(QS.get('csv') || `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID}`, {cache: 'no-store'});
+    if (navigator.onLine === false) throw new Error('offline');
+    const res = await fetch(QS.get('csv') || `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID}`, {cache: 'no-store', signal:controller.signal});
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const text = await res.text();
     if (/^\s*</.test(text)) throw new Error('таблица закрыта');
     const data = analyse(parseCSV(text));
-    if (!data.lastTable) throw new Error('В дневнике нет дат');
+    if (!data.lastTable || !data.names.length || !Object.keys(data.cur).length) throw new Error('В дневнике нет дат');
+    if (id !== loadId || navigator.onLine === false) return;
     last = data;
+    diaryLive = true;
+    diaryTime = Date.now();
+    if (!testDiary) store.set('diary-v1', JSON.stringify({time:diaryTime, data}));
     $('retry-diary').hidden = true;
     $('sync-note').textContent = 'Дневник подключён · ' + last.summary.days + ' дн. с записями';
     $('err').hidden = true;
     $('stamp').textContent = ', загружено в ' + new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
-    renderProgress(); renderGrid();
   } catch (e) {
-    $('err').hidden = false;
-    $('err-text').textContent = 'Нет связи с дневником. Упражнения доступны, сыгранные минуты остаются в браузере.';
-    $('sync-note').textContent = $('err-text').textContent;
-    $('stamp').textContent = ' · нет связи';
-    $('retry-diary').hidden = false;
-    if (!last) $('p-head').textContent = 'Дневник недоступен';
+    if (id !== loadId) return;
+    diaryLive = false;
+    showDiaryOffline();
+  } finally {
+    clearTimeout(timeout);
   }
+  if (last) renderProgress();
+  renderGrid();
   renderPlan(); renderRem();
+  updateConnection();
 }

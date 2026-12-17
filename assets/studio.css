@@ -82,7 +82,15 @@ h2 .ic,.date .ic,.metrics .ic,.reminder .ic,.eyebrow{color:var(--acc)}
 .hero-copy{padding:37px clamp(28px,3.4vw,44px) 39px}
 .date,.metrics,.metrics>span{display:flex;align-items:center}
 .date,.eyebrow{font-size:12px;font-weight:650;letter-spacing:.095em;text-transform:uppercase}
-.date{gap:9px;color:#ceced4}
+.date{gap:9px;color:#ceced4;flex-wrap:wrap}
+#offline-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;letter-spacing:0;text-transform:none;font-weight:500}
+#offline-status:before{content:"";width:7px;height:7px;background:var(--mut);border-radius:50%}
+#offline-status[data-state=ready]:before{background:#78d8b5}
+#offline-status[data-state=offline]:before{background:var(--acc)}
+#drafts{margin-bottom:var(--gap)}
+#drafts .note{margin:6px 0}
+#draft-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;min-height:46px;border-top:1px solid var(--line);font-size:14px}
+#draft-list b{color:var(--acc)}
 .date .ic{width:17px;height:17px}
 .hero h1{font-weight:750;font-size:clamp(38px,4.1vw,53px);margin:16px 0 17px}
 .metrics{font-size:16px;color:#e0dfe1;letter-spacing:-.01em;font-weight:500}

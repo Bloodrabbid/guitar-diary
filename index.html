@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#101113">
 <title>Дневник гитариста</title>
 <link rel="icon" href="assets/pick.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Гитара">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="assets/studio.css">
@@ -19,6 +23,7 @@
 <script defer src="js/plan.js"></script>
 <script defer src="js/player.js"></script>
 <script defer src="js/record.js"></script>
+<script defer src="js/offline.js"></script>
 <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -67,7 +72,7 @@
 <section id="today" class="wrap view">
   <div class="hero">
     <div class="hero-copy">
-      <div class="date"><svg class="ic"><use href="#i-calendar"/></svg><span id="today-date"></span></div>
+      <div class="date"><svg class="ic"><use href="#i-calendar"/></svg><span id="today-date"></span><span id="offline-status" role="status" hidden></span></div>
       <h1 id="h-title">Занятие на сегодня</h1>
       <div class="metrics">
         <span><svg class="ic"><use href="#i-list"/></svg><span id="h-count"></span></span>
@@ -83,6 +88,11 @@
     </div>
   </div>
   <button class="pend" id="pend" hidden></button>
+  <section id="drafts" class="card" hidden>
+    <h2>На устройстве</h2>
+    <p class="note" id="draft-note"></p>
+    <div id="draft-list"></div>
+  </section>
   <div class="dashboard">
     <div class="stack">
       <section class="card" id="plan-card">
@@ -248,6 +258,7 @@
   <label class="inline">Отсчёт перед игрой<select id="lead"><option value="0">Без отсчёта</option><option value="3">3 секунды</option><option value="5">5 секунд</option><option value="bar">Один такт</option></select></label>
   <label class="switch-row">Гриф для левши<input id="lefty" type="checkbox" role="switch"></label>
   <label class="fld" id="diary-setting">Таблица дневника<select id="set-tbl"></select></label>
+  <p class="note" id="offline-note"></p>
   <p class="note" id="sync-note"></p>
   <button class="btn" data-close>Готово</button>
 </dialog>

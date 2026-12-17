@@ -70,6 +70,7 @@ addEventListener('resize', () => {
 });
 renderPlan();
 renderGrid();
+if (last) renderProgress();
 renderRem();
 route();
 load();

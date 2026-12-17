@@ -1,40 +1,88 @@
 'use strict';
 
 /* ---------- итоги и запись ---------- */
-function finish() { const auto = S.course && store.get('pin') && last && accMin(S.acc) > 0; setRun(false); keep(); openDone(false); if (auto) $('d-form').requestSubmit(); }
-function openDone(manual) {
+function finish() {
+  const auto = accMin(S.acc) > 0 && (localOnly() || (S.course && store.get('pin') && last));
+  setRun(false);
+  keep();
+  openDone(false);
+  if (auto) $('d-form').requestSubmit();
+}
+function openDone(manual, draft = null) {
   stopClock();
   pl.setAttribute('aria-labelledby', 'd-title');
   pl.scrollTop = 0;
   if (!S) S = {ids: [], i: 0, acc: {}, run: false, phase: 'work', manual: true};
+  S.draft = draft;
   $('p-live').hidden = true; $('p-done').hidden = false; $('d-after').hidden = true; $('d-form').hidden = false; $('p-count').textContent = '';
   const acc = manual ? {} : S.acc, ids = manual ? EX.map((e) => e.n) : EX.map((e) => e.n).filter((n) => acc[n] > 0);
   const tot = ids.reduce((s, n) => s + Math.round((acc[n] || 0) / 60), 0);
   $('d-title').textContent = manual ? 'Записать вручную' : 'Занятие окончено';
   $('d-sum').textContent = manual ? 'Введи минуты по упражнениям. Они прибавятся к тому, что уже записано за выбранный день.' : tot ? `Работа без пауз и отдыха: ${tot} мин. Минуты прибавятся к записанным за выбранный день.` : 'Меньше минуты работы — записывать пока нечего.';
   $('d-list').replaceChildren(...ids.map((n) => { const l = document.createElement('label'); l.innerHTML = `<span>${n}. ${EX[n - 1].t}<small data-now="${n}"></small></span><input type="number" inputmode="numeric" min="0" max="600" data-n="${n}" value="${manual ? '' : Math.round(acc[n] / 60)}" placeholder="мин">`; return l; }));
-  const sel = $('d-day'), keys = last ? Object.keys(last.cur) : [];
-  sel.replaceChildren(...keys.map((k) => new Option(`Табл. ${last.cur[k].table} · ${last.cur[k].day}-е число`, k)));
-  const tk = todayKey(), nk = last ? `${activeTable()}|${DAY()}|new` : '';
-  if (keys.length && !tk) sel.prepend(new Option(`Сегодня, ${DAY()}-е число — новый столбец`, nk));
-  if (keys.length) sel.value = tk || nk;
-  $('d-hint').textContent = !keys.length
-    ? (manual ? 'Дневник недоступен. Ручной ввод не сохранится после закрытия окна.' :
-      'Дневник недоступен. Сыгранные минуты останутся в этом браузере.')
-    : '';
-  $('d-bpm').value = manual ? '' : M.bpm;
-  if (testDiary) $('d-hint').textContent = saveUrl
-    ? 'Тестовый дневник. Используй тестовый PIN.'
-    : 'Тестовый режим. Запись в Google-таблицу отключена.';
-  $('d-pinw').hidden = !saveUrl || !!store.get('pin');
+  if (draft) {
+    $('d-title').textContent = 'Занятие на устройстве';
+    $('d-sum').textContent = 'Сохранено ' + new Date(draft.date).toLocaleString('ru-RU') + '. Проверь день и минуты.';
+    for (const inp of $('d-list').querySelectorAll('input')) inp.value = draft.minutes[inp.dataset.n] || '';
+  }
+  $('d-bpm').value = draft?.bpm || (manual ? '' : M.bpm);
+  updateSaveMode(draft?.key || todayKey() || activeTable() + '|' + DAY());
   $('d-msg').textContent = ''; $('d-msg').className = 'msg';
-  $('d-save').disabled = !keys.length || !saveUrl;
   $('d-drop').textContent = manual ? 'Отмена' : 'Не сохранять';
   const rs = manual ? null : getResume();
   $('d-more').hidden = !rs;
   if (rs) $('d-cont').textContent = `Продолжить занятие: ${slotName(rs.ids, rs.vars, rs.i)}` + (rs.left ? ` · осталось ${mmss(rs.left)}` : '');
-  showNow();
   if (!pl.open) pl.showModal();
+}
+function updateSaveMode(selected = $('d-day').value) {
+  const sel = $('d-day'), keys = Object.keys(last?.cur || {});
+  const wanted = selected.split('|').slice(0,2).join('|');
+  const today = activeTable() + '|' + DAY();
+  sel.replaceChildren(...keys.map(k => new Option('Табл. ' + last.cur[k].table + ' · ' + last.cur[k].day + '-е число', k)));
+  for (const k of new Set([today, wanted])) {
+    if (!k || keys.includes(k)) continue;
+    const [table, day] = k.split('|');
+    sel.prepend(new Option((k === today ? 'Сегодня' : 'Табл. ' + table) + ', ' + day + '-е число', k + '|new'));
+  }
+  sel.value = keys.includes(wanted) ? wanted : wanted + '|new';
+  const local = localOnly();
+  $('d-hint').textContent = local ? 'Занятие останется на этом устройстве. Перенести его в дневник можно на вкладке «Сегодня».' : '';
+  if (testDiary) $('d-hint').textContent = saveUrl
+    ? 'Тестовый дневник. Используй тестовый PIN.'
+    : 'Тестовый режим. Запись в Google-таблицу отключена.';
+  $('d-pinw').hidden = local || !saveUrl || !!store.get('pin');
+  $('d-save').textContent = local ? 'Сохранить на устройстве' : 'Сохранить в дневник';
+  $('d-save').disabled = !saveUrl;
+  showNow();
+}
+function saveLocal(session, key, msg) {
+  const minutes = {};
+  for (const inp of $('d-list').querySelectorAll('input')) {
+    const value = Math.round(+inp.value);
+    if (value > 0) minutes[inp.dataset.n] = value;
+  }
+  const bpm = +$('d-bpm').value;
+  if (!Object.keys(minutes).length && !bpm) { msg.textContent = 'Нечего сохранять.'; return; }
+  const drafts = localDrafts();
+  const previous = session.draft;
+  const draft = {
+    id:previous?.id || crypto.randomUUID?.() || Date.now() + '-' + Math.random(), date:previous?.date || Date.now(),
+    key:key.split('|').slice(0,2).join('|'), minutes, bpm
+  };
+  if (!writeDrafts([...drafts.filter(d => d.id !== draft.id), draft])) {
+    msg.className = 'msg bad';
+    msg.textContent = 'Недостаточно места на устройстве. Освободи место и повтори сохранение.';
+    return;
+  }
+  if (!session.manual) {
+    store.set('pending', '');
+    session.acc = {};
+  }
+  $('d-form').hidden = true;
+  $('d-sum').textContent = 'Сохранено на устройстве · ' + Object.values(minutes).reduce((a,b) => a+b,0) +
+    ' мин. После подключения открой «Сегодня» → «На устройстве».';
+  $('d-after').hidden = true;
+  renderHero();
 }
 function showNow() { const c = last && last.cur[$('d-day').value]; document.querySelectorAll('[data-now]').forEach((el) => { const v = c && last.names[el.dataset.now - 1] ? c.ex[last.names[el.dataset.now - 1]] : null; el.textContent = v ? `уже записано ${v} мин` : ''; }); }
 $('d-day').addEventListener('change', showNow);
@@ -43,11 +91,17 @@ $('pend').addEventListener('click', () => { const p = pending(); if (!p) return;
 $('d-drop').addEventListener('click', () => { if (S && !S.manual) store.set('pending', ''); S = null; pl.close(); renderHero(); });
 $('d-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  if (!last || $('d-save').disabled) return;
+  if ($('d-save').disabled || $('d-form').hidden) return;
   const session = S;
   const key = $('d-day').value, isNew = key.endsWith('|new'), msg = $('d-msg'), pin = store.get('pin') || $('d-pin').value.trim();
+  if (session.draft && !localDrafts().some(d => d.id === session.draft.id)) {
+    msg.textContent = 'Запись уже обработана в другой вкладке.';
+    return;
+  }
+  if (localOnly()) return saveLocal(session, key, msg);
   const c = isNew ? {table: +key.split('|')[0], day: +key.split('|')[1], bpm: null, ex: {}} : last.cur[key];
   msg.className = 'msg';
+  if (!c || !last.tabs[c.table]) { msg.textContent = 'Выбери доступную таблицу и день.'; return; }
   if (!pin) { msg.className = 'msg bad'; msg.textContent = 'Введи PIN.'; return; }
   const minutes = {};
   let added = 0;
@@ -93,6 +147,7 @@ $('d-form').addEventListener('submit', async (ev) => {
       return;
     }
     store.set('pin', pin);
+    if (session.draft) writeDrafts(localDrafts().filter(d => d.id !== session.draft.id));
     // Следующая запись может начаться до повторной загрузки CSV.
     if (isNew) {
       const dayKey = c.table + '|' + c.day;
@@ -111,18 +166,24 @@ $('d-form').addEventListener('submit', async (ev) => {
     $('d-form').hidden = true; $('d-after').hidden = false; $('d-sum').textContent = msg.textContent;
     $('d-after-str').textContent = '';
   } catch (e) {
+    if (e.name === 'AbortError' || e instanceof TypeError) {
+      diaryLive = false;
+      showDiaryOffline();
+      renderDrafts();
+    }
     msg.className = 'msg bad';
     msg.textContent = /нет дня/.test(e.message)
       ? `Не удалось добавить столбец на ${c.day}-е число. Обнови скрипт таблицы или выбери другой день.`
       : 'Не удалось сохранить. ' + e.message;
     if (!session.manual) msg.textContent += ' Сыгранные минуты остались в этом браузере.';
     if (/PIN/i.test(e.message)) { store.set('pin', ''); $('d-pinw').hidden = false; }
-    if (e.name === 'AbortError') msg.textContent = 'Нет ответа от дневника. Проверь запись в таблице перед повторной отправкой.';
+    if (e.name === 'AbortError' || e instanceof TypeError) msg.textContent = 'Нет ответа от дневника. Проверь запись в таблице перед повторной отправкой.';
     return;
   } finally {
     clearTimeout(timeout);
     session.saving = false;
     controls.forEach(el => el.disabled = false);
+    if (localOnly() && !$('d-form').hidden) updateSaveMode();
   }
   await new Promise(r => setTimeout(r, FAST ? 0 : 1500));
   await load();

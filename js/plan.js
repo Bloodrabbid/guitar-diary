@@ -56,7 +56,7 @@ function renderHero() {
     : 'Начало с ' + (from + 1) + '-го упражнения';
   const pm = accMin(pending()?.acc);
   $('pend').hidden = !pm;
-  $('pend').textContent = 'Сохранить в дневник · ' + pm + ' мин';
+  $('pend').textContent = (localOnly() ? 'Сохранить на устройстве · ' : 'Сохранить в дневник · ') + pm + ' мин';
   const tk = todayKey(), summary = last?.summary;
   $('h-hours').textContent = fmt(summary?.hours) + ' / ' + G.goal + ' ч';
   $('goal-bar').style.width = clamp(summary?.pct || 0, 0, 100) + '%';
