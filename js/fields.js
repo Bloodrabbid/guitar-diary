@@ -2,6 +2,8 @@
 
 // Поле с числом на пульте и клавиатуре: при выделении оно заблокировано, и стрелки ходят
 // по странице. Ввод начинается по Enter (OK на пульте), с цифры или с клика мышью.
+// «Вверх» и «вниз» во время ввода тоже уводят выделение: пульт закрывает клавиатуру
+// кнопкой «Назад», и иначе поле снова поймало бы стрелки.
 // Блокировка — это readOnly и inputMode 'none', они ставятся только на время выделения
 // и снимаются при уходе. Свой readOnly поля (темп в режиме курса) она не трогает.
 function numberKey(locked, key) {
@@ -9,6 +11,7 @@ function numberKey(locked, key) {
     if (key === 'Enter') return 'edit';
     return /^[0-9]$/.test(key) || key === 'Backspace' || key === 'Delete' ? 'type' : 'none';
   }
+  if (key === 'ArrowUp' || key === 'ArrowDown') return 'leave';
   return key === 'Enter' || key === 'Escape' ? 'lock' : 'none';
 }
 
@@ -54,6 +57,11 @@ if (typeof document !== 'undefined') {
       unlock(el);
       el.value = /^[0-9]$/.test(e.key) ? e.key : '';
       el.dispatchEvent(new Event('input', {bubbles: true}));
+    } else if (action === 'leave') {
+      // Блокировка до действия браузера: число не меняется. Набранное применяется сразу,
+      // как по Enter.
+      lock(el);
+      el.dispatchEvent(new Event('change', {bubbles: true}));
     } else if (action === 'lock') {
       setTimeout(() => { if (document.activeElement === el) lock(el); });
     }

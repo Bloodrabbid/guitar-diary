@@ -23,5 +23,11 @@ test('OK начинает ввод, цифры и стирание начина�
 test('Во время ввода Enter и Escape заканчивают ввод, остальное остаётся полю', () => {
   assert.equal(numberKey(false, 'Enter'), 'lock');
   assert.equal(numberKey(false, 'Escape'), 'lock');
-  for (const key of ['ArrowUp', '5', 'Backspace']) assert.equal(numberKey(false, key), 'none');
+  for (const key of ['ArrowLeft', 'ArrowRight', '5', 'Backspace']) assert.equal(numberKey(false, key), 'none');
+});
+
+test('Вверх и вниз во время ввода уводят выделение, а не меняют число', () => {
+  // Пульт закрывает клавиатуру кнопкой «Назад», и поле остаётся в режиме ввода.
+  assert.equal(numberKey(false, 'ArrowUp'), 'leave');
+  assert.equal(numberKey(false, 'ArrowDown'), 'leave');
 });
