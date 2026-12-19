@@ -3,11 +3,11 @@
 // Меняй версию вместе с файлами тренажёра. Новая версия начинает работать
 // после закрытия предыдущей, чтобы не прерывать занятие во время обновления.
 const PREFIX = 'guitar-diary:' + self.registration.scope + ':';
-const CACHE = PREFIX + 'v2';
+const CACHE = PREFIX + 'v3';
 const shell = [
   'index.html', 'trainer.html', 'manifest.webmanifest', 'assets/studio.css',
   'assets/guitar.svg', 'assets/pick.svg', 'assets/icon-192.png', 'assets/icon-512.png',
-  'js/base.js', 'js/exercises.js', 'js/picking.js', 'js/diagram.js', 'js/audio.js',
+  'js/base.js', 'js/fields.js', 'js/exercises.js', 'js/picking.js', 'js/diagram.js', 'js/audio.js',
   'js/tuner.js', 'js/diary.js', 'js/plan.js', 'js/player.js', 'js/record.js',
   'js/offline.js', 'js/app.js'
 ].map(path => new URL(path, self.registration.scope).href);
