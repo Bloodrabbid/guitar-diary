@@ -2,8 +2,8 @@
 
 // Поле с числом на пульте и клавиатуре: при выделении оно заблокировано, и стрелки ходят
 // по странице. Ввод начинается по Enter (OK на пульте), с цифры или с клика мышью.
-// Блокировка — это readOnly, который ставится только на время выделения и снимается
-// при уходе. Свой readOnly поля (темп в режиме курса) она не трогает.
+// Блокировка — это readOnly и inputMode 'none', они ставятся только на время выделения
+// и снимаются при уходе. Свой readOnly поля (темп в режиме курса) она не трогает.
 function numberKey(locked, key) {
   if (locked) {
     if (key === 'Enter') return 'edit';
@@ -15,8 +15,20 @@ function numberKey(locked, key) {
 if (typeof document !== 'undefined') {
   const NUMBER = 'input[type=number]';
   let pointer = false;
-  const lock = el => { if (!el.readOnly) { el.readOnly = true; el.dataset.locked = ''; } };
-  const unlock = el => { if ('locked' in el.dataset) { el.readOnly = false; delete el.dataset.locked; } };
+  // Android показывает клавиатуру и у поля только для чтения, поэтому на время
+  // блокировки ещё и inputMode = 'none'.
+  const lock = el => {
+    if (el.readOnly) return;
+    el.dataset.locked = el.inputMode;
+    el.readOnly = true;
+    el.inputMode = 'none';
+  };
+  const unlock = el => {
+    if (!('locked' in el.dataset)) return;
+    el.readOnly = false;
+    el.inputMode = el.dataset.locked;
+    delete el.dataset.locked;
+  };
   document.addEventListener('pointerdown', e => {
     pointer = true;
     setTimeout(() => { pointer = false; });
