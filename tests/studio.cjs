@@ -180,6 +180,14 @@ async function verifyStudio(browser, url) {
     check(await text('step-number') === '4 / 200', 'Повтор первого круга');
     await click('o-shift');
     await click('use-neck');
+    const stepBefore = await text('step-number');
+    await el('position').focus();
+    await t.keyboard.press('Tab');
+    await t.keyboard.press('ArrowRight');
+    check(await text('step-number') === stepBefore, 'Стрелка на кнопке с клавиатуры не листает шаги');
+    await click('step-back');
+    await t.keyboard.press('ArrowRight');
+    check(await text('step-number') !== stepBefore, 'Стрелка после клика мышью листает шаги');
     await click('p-x');
     await click('only-stars');
     for (let i=0; i<15; i++) {

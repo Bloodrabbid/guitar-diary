@@ -404,7 +404,8 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Space') {
     e.preventDefault();
     setRun(!S.run);
-  } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+  } else if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && !e.target.matches(':focus-visible')) {
+    // Кнопку, выделенную с клавиатуры или пульта, стрелки покидают, а не листают шаги.
     e.preventDefault();
     seek(S.index + (e.code === 'ArrowLeft' ? -1 : 1));
   }

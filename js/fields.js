@@ -1,8 +1,9 @@
 'use strict';
 
 // Поля с числом и ползунки на пульте и клавиатуре.
-// Поле с числом при выделении заблокировано: стрелки его не меняют, клавиатура Android
-// не выскакивает. Ввод начинается по Enter (OK на пульте), с цифры или с клика мышью,
+// Поле с числом, выделенное стрелкой или Tab, заблокировано: стрелки его не меняют,
+// клавиатура Android не выскакивает. Выделение кодом (автофокус окна, автозаполнение)
+// и кликом поле не блокирует. Ввод начинается по Enter (OK на пульте), с цифры или с клика мышью,
 // Enter и Escape заканчивают ввод. Блокировка — это readOnly и inputMode 'none' на время
 // выделения. Свой readOnly поля (темп в режиме курса) она не трогает.
 // «Вверх» и «вниз» в поле и на ползунке всегда уводят выделение к соседу выше или ниже.
@@ -36,7 +37,7 @@ function nearest(from, boxes, dir) {
 if (typeof document !== 'undefined') {
   const NUMBER = 'input[type=number]';
   const FOCUSABLE = 'a[href],button,input,select,textarea,summary,[tabindex]:not([tabindex="-1"])';
-  let pointer = false;
+  let navigating = false;
   const lock = el => {
     if (el.readOnly) return;
     el.dataset.locked = el.inputMode;
@@ -60,13 +61,15 @@ if (typeof document !== 'undefined') {
     next.c.scrollIntoView({block: 'nearest'});
   };
 
+  document.addEventListener('keydown', e => {
+    navigating = e.key === 'Tab' || e.key.startsWith('Arrow');
+    setTimeout(() => { navigating = false; });
+  }, true);
   document.addEventListener('pointerdown', e => {
-    pointer = true;
-    setTimeout(() => { pointer = false; });
     if (e.target.matches?.(NUMBER)) unlock(e.target);
   }, true);
   document.addEventListener('focusin', e => {
-    if (!pointer && e.target.matches?.(NUMBER)) lock(e.target);
+    if (navigating && e.target.matches?.(NUMBER)) lock(e.target);
   });
   document.addEventListener('focusout', e => {
     if (e.target.matches?.(NUMBER)) unlock(e.target);
