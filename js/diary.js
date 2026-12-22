@@ -177,6 +177,7 @@ async function load() {
   }
   if (last) renderProgress();
   renderGrid();
+  if (!S) archiveStale();
   renderPlan(); renderRem();
   updateConnection();
 }

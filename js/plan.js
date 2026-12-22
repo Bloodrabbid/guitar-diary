@@ -33,6 +33,12 @@ const coursePlan = () => ({slots: courseSlots(), work: 8, rest: 2, bpm: bpmValue
 const plan = () => P.auto ? coursePlan() : P.custom;
 const duration = (p, from = 0) => (p.slots.length - from) * p.work + Math.max(0, p.slots.length - from - 1) * p.rest;
 const pending = () => readData('pending', null);
+// Минуты относятся к тому дню, когда их играли. Занятие через полночь не разрываем:
+// три часа после последней сыгранной ноты оно считается тем же самым.
+const SAME_SESSION = 3 * 3600e3;
+const playedAt = o => Number(o?.t) || Date.parse(o?.d) || 0;
+const isFresh = t => new Date(t).toDateString() === new Date().toDateString() || Math.abs(Date.now() - t) < SAME_SESSION;
+const dayKeyOf = t => activeTable() + '|' + new Date(t).getDate();
 function savedTraining() {
   const t = readData('training', null);
   return t && choices[t.i] && t.played >= 0 && t.elapsed >= 0 && t.acc ? t : null;

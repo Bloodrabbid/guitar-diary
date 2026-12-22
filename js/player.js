@@ -32,12 +32,14 @@ pl.addEventListener('close', () => {
 let S = null, wake = null;
 const CUES = ['Кисть расслаблена, большой палец за грифом.', 'Каждая нота звучит чисто?', 'Держи пальцы низко над ладами.', 'Плечи опущены, дыши ровно.'];
 function startSolo(s) {
+  archiveStale();
   const p = plan();
   startSession({...p, slots:[s], bpm:metro.bpm}, false, null, false);
 }
 const trainingSelect = $('training-exercise');
 trainingSelect.replaceChildren(...choices.map((s,i) => new Option(exerciseFor(s).t, i)));
 $('train').onclick = () => {
+  archiveStale();
   const saved = savedTraining();
   startSession({slots:choices, training:true, bpm:saved?.bpm || metro.bpm, work:0, rest:0}, false, saved, false);
 };
@@ -53,6 +55,7 @@ function changeTrainingExercise(index) {
 }
 trainingSelect.onchange = () => changeTrainingExercise(+trainingSelect.value);
 function startPlan(resume = null, from = P.from) {
+  archiveStale();
   const p = resume ? {
     slots:resume.ids.map((id,i) => slot(id, resume.vars?.[i])),
     work:resume.work ?? (resume.course ? 8 : P.custom.work),
@@ -63,10 +66,11 @@ function startPlan(resume = null, from = P.from) {
 }
 function startSession(p, course, at, isPlan) {
   stopClock();
+  const kept = p.training ? at : pending();
   S = {
     ...p, slots:[...p.slots], course, plan:isPlan, i:at?.i || 0,
     ids:p.slots.map(s => s.id), vars:p.slots.map(s => s.variant),
-    acc:(p.training ? at?.acc : pending()?.acc) || {}, run:false, saved:0, ts:0, started:!!(p.training && at),
+    acc:kept?.acc || {}, at:playedAt(kept) || Date.now(), run:false, saved:0, ts:0, started:!!(p.training && at),
     elapsed:at?.elapsed || 0, played:at?.played || 0
   };
   M.bpm = bpmValue(p.bpm);
@@ -293,6 +297,7 @@ async function screenLock() {
   } catch { /* Браузер может не разрешить блокировку экрана. */ }
 }
 function setRun(on) {
+  if (on) archiveSession();
   if (S.training && S.run && !on) tickPlayer();
   S.run = on;
   S.ts = performance.now();
@@ -316,7 +321,7 @@ function setRun(on) {
 function keep() {
   if (!S?.exercise || S.manual) return;
   if (!S.training) {
-    store.set('pending', Object.keys(S.acc).length ? JSON.stringify({acc:S.acc,bpm:M.bpm}) : '');
+    store.set('pending', Object.keys(S.acc).length ? JSON.stringify({t:S.at,acc:S.acc,bpm:M.bpm}) : '');
     if (!S.plan) return;
   }
   const rest = S.phase === 'rest', i = rest ? S.i+1 : S.i;
@@ -327,7 +332,7 @@ function keep() {
     begin:rest ? undefined : S.begin, end:rest ? undefined : S.end
   };
   if (S.training) {
-    if (S.played > 0 && !S.complete) store.set('training', JSON.stringify({...data,played:S.played,elapsed:S.elapsed,acc:S.acc}));
+    if (S.played > 0 && !S.complete) store.set('training', JSON.stringify({...data,t:S.at,played:S.played,elapsed:S.elapsed,acc:S.acc}));
   } else store.set('resume', !S.complete && i < S.ids.length ? JSON.stringify(data) : '');
 }
 function advance(skip) {
@@ -352,6 +357,9 @@ function advance(skip) {
   }
   keep();
 }
+// Во время игры таймер срабатывает много раз в секунду, в фоновой вкладке — раз в секунду.
+// Больший разрыв значит, что телефон усыпил страницу: ноты молчали, это не игра.
+const SLEEP_GAP = 5;
 function tickPlayer() {
   if (!S?.run) return;
   const now = performance.now(), dt = (now - S.ts) / 1000;
@@ -359,6 +367,10 @@ function tickPlayer() {
   if (S.cd > 0) {
     S.cd = Math.max(0, S.cd-dt);
     if (!S.cd) startClock('play');
+  } else if (S.phase === 'work' && dt > SLEEP_GAP) {
+    setRun(false);
+    $('p-step').textContent = 'Экран был выключен, это время не засчитано.';
+    return;
   } else {
     const elapsed = S.training ? dt : Math.min(S.left, dt);
     if (S.training) {
@@ -368,6 +380,7 @@ function tickPlayer() {
     if (S.phase === 'work') {
       const id = S.ids[S.i];
       S.acc[id] = (S.acc[id] || 0) + elapsed;
+      S.at = Date.now();
     }
     if (now - S.saved > 4000) { S.saved = now; keep(); }
     if (!S.training && S.left <= 0) return advance(false);

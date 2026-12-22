@@ -16,6 +16,33 @@ function trainingMinutes(session) {
   for (const [id] of entries.slice(0, Math.max(0,extra))) result[id]++;
   return result;
 }
+// Незаписанные минуты прошлых дней не попадают в сегодняшнее занятие.
+// Они ждут в списке «На устройстве», где их можно отправить за свой день или удалить.
+function archiveMinutes(o, training) {
+  const minutes = {}, rounded = training ? trainingMinutes(o) :
+    Object.fromEntries(Object.entries(o.acc).map(([id,t]) => [id, Math.round(t/60)]));
+  for (const [id,n] of Object.entries(rounded)) if (n > 0) minutes[id] = n;
+  if (!Object.keys(minutes).length) return true;
+  const date = playedAt(o) || Date.now();
+  return writeDrafts([...localDrafts(), {id:crypto.randomUUID?.() || Date.now() + '-' + Math.random(), date, key:dayKeyOf(date), minutes, bpm:o.bpm}]);
+}
+function archiveStale() {
+  for (const key of ['pending','training']) {
+    const o = readData(key, null);
+    if (!o?.acc) continue;
+    // Старые версии не писали дату в pending, но сохраняли её рядом, в позиции занятия.
+    if (!playedAt(o) && key === 'pending') o.d = readData('resume', null)?.d;
+    if (!isFresh(playedAt(o)) && archiveMinutes(o, key === 'training')) store.set(key, '');
+  }
+}
+// Плеер мог остаться открытым на паузе со вчерашнего дня.
+function archiveSession() {
+  if (S.manual || !Object.keys(S.acc).length || isFresh(S.at)) return;
+  if (!archiveMinutes({acc:S.acc, played:S.played, t:S.at, bpm:M.bpm}, S.training)) return;
+  S.acc = {};
+  if (S.training) S.played = S.elapsed = 0;
+  store.set(S.training ? 'training' : 'pending', '');
+}
 function finish() {
   setRun(false);
   const auto = (S.training ? Math.round(S.played/60) : accMin(S.acc)) > 0 && (localOnly() || (S.course && store.get('pin') && last));
@@ -38,13 +65,14 @@ function openDone(manual, draft = null) {
   $('d-list').replaceChildren(...ids.map((n) => { const l = document.createElement('label'); l.innerHTML = `<span>${n}. ${EX[n - 1].t}<small data-now="${n}"></small></span><input type="number" inputmode="numeric" min="0" max="600" data-n="${n}" value="${manual ? '' : rounded[n]}" placeholder="мин">`; return l; }));
   if (draft) {
     $('d-title').textContent = 'Занятие на устройстве';
-    $('d-sum').textContent = 'Сохранено ' + new Date(draft.date).toLocaleString('ru-RU') + '. Проверь день и минуты.';
+    $('d-sum').textContent = 'Занятие за ' + new Date(draft.date).toLocaleDateString('ru-RU') + '. Проверь день и минуты.';
     for (const inp of $('d-list').querySelectorAll('input')) inp.value = draft.minutes[inp.dataset.n] || '';
   }
   $('d-bpm').value = draft?.bpm || (manual ? '' : M.bpm);
-  updateSaveMode(draft?.key || todayKey() || activeTable() + '|' + DAY());
+  updateSaveMode(draft?.key || (S.at ? dayKeyOf(S.at) : todayKey() || activeTable() + '|' + DAY()));
   $('d-msg').textContent = ''; $('d-msg').className = 'msg';
-  $('d-drop').textContent = manual ? 'Отмена' : 'Не сохранять';
+  $('d-drop').textContent = draft ? 'Удалить запись' : manual ? 'Отмена' : 'Не сохранять';
+  S.dropArmed = false;
   const rs = manual || S.training ? null : getResume();
   $('d-more').hidden = !rs;
   if (rs) $('d-cont').textContent = `Продолжить занятие: ${slotName(rs.ids, rs.vars, rs.i)}` + (rs.left ? ` · осталось ${mmss(rs.left)}` : '');
@@ -100,8 +128,13 @@ function saveLocal(session, key, msg) {
 function showNow() { const c = last && last.cur[$('d-day').value]; document.querySelectorAll('[data-now]').forEach((el) => { const v = c && last.names[el.dataset.now - 1] ? c.ex[last.names[el.dataset.now - 1]] : null; el.textContent = v ? `уже записано ${v} мин` : ''; }); }
 $('d-day').addEventListener('change', showNow);
 $('manual').addEventListener('click', () => { S = null; openDone(true); });
-$('pend').addEventListener('click', () => { const p = pending(); if (!p) return; S = {ids: [], i: 0, acc: p.acc, run: false, phase: 'work'}; M.bpm = p.bpm || targetBpm(); openDone(false); });
-$('d-drop').addEventListener('click', () => { if (S) clearRecordedTime(S); S = null; pl.close(); renderHero(); });
+$('pend').addEventListener('click', () => { archiveStale(); const p = pending(); if (!p) return renderHero(); S = {ids: [], i: 0, acc: p.acc, at: playedAt(p) || Date.now(), run: false, phase: 'work'}; M.bpm = p.bpm || targetBpm(); openDone(false); });
+$('d-drop').addEventListener('click', () => {
+  if (S?.draft) {
+    if (!S.dropArmed) { S.dropArmed = true; $('d-drop').textContent = 'Точно удалить?'; return; }
+    writeDrafts(localDrafts().filter(d => d.id !== S.draft.id));
+  }
+  if (S) clearRecordedTime(S); S = null; pl.close(); renderHero(); });
 $('d-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   if ($('d-save').disabled || $('d-form').hidden) return;
@@ -139,6 +172,15 @@ $('d-form').addEventListener('submit', async (ev) => {
   if (isNew) body.create = true;
   if (bpm > 0 && bpm !== c.bpm) body.bpm = bpm;
   if (!added && body.bpm == null) { msg.textContent = 'Нечего сохранять.'; return; }
+  const recorded = () => {
+    store.set('pin', pin);
+    if (session.draft) writeDrafts(localDrafts().filter(d => d.id !== session.draft.id));
+    clearRecordedTime(session);
+    msg.className = 'msg';
+    msg.textContent = `Записано в дневник: ${added} мин, день ${c.day}-е.`;
+    $('d-form').hidden = true; $('d-after').hidden = false; $('d-sum').textContent = msg.textContent;
+    $('d-after-str').textContent = '';
+  };
   // Пока сервер не подтвердил запись, нельзя повторно подхватить те же минуты.
   const controls = pl.querySelectorAll('#p-x, #p-settings, #d-cont, #d-form button, #d-form input, #d-form select');
   session.saving = true;
@@ -159,8 +201,6 @@ $('d-form').addEventListener('submit', async (ev) => {
       msg.textContent = `Таблица подтвердила ${out.written} из ${expected} ячеек. Проверь её перед повторной отправкой.`;
       return;
     }
-    store.set('pin', pin);
-    if (session.draft) writeDrafts(localDrafts().filter(d => d.id !== session.draft.id));
     // Следующая запись может начаться до повторной загрузки CSV.
     if (isNew) {
       const dayKey = c.table + '|' + c.day;
@@ -171,15 +211,20 @@ $('d-form').addEventListener('submit', async (ev) => {
     Object.assign(c.ex, minutes);
     c.minutes = (c.minutes || 0) + added;
     if (body.bpm != null) c.bpm = body.bpm;
-    clearRecordedTime(session);
-    msg.textContent = `Записано в дневник: ${added} мин, день ${c.day}-е.`;
-    $('d-form').hidden = true; $('d-after').hidden = false; $('d-sum').textContent = msg.textContent;
-    $('d-after-str').textContent = '';
+    recorded();
   } catch (e) {
-    if (e.name === 'AbortError' || e instanceof TypeError) {
+    if (e.name === 'AbortError' || e instanceof TypeError || e instanceof SyntaxError) {
+      // Скрипт мог записать минуты, а ответ потеряться. Сверяемся с таблицей,
+      // чтобы повторная отправка не прибавила их второй раз.
+      msg.textContent = 'Нет ответа. Проверяю таблицу…';
       diaryLive = false;
-      showDiaryOffline();
-      renderDrafts();
+      await load();
+      const now = diaryLive && last.cur[c.table + '|' + c.day];
+      if (now && Object.entries(minutes).every(([name,v]) => now.ex[name] === v) && (body.bpm == null || now.bpm === body.bpm)) return recorded();
+      msg.className = 'msg bad';
+      msg.textContent = diaryLive ? 'Запись не дошла до таблицы. Нажми «Сохранить в дневник» ещё раз.' :
+        'Нет ответа от дневника. Проверь запись в таблице перед повторной отправкой.';
+      return;
     }
     msg.className = 'msg bad';
     msg.textContent = /нет дня/.test(e.message)
@@ -187,13 +232,12 @@ $('d-form').addEventListener('submit', async (ev) => {
       : 'Не удалось сохранить. ' + e.message;
     if (!session.manual) msg.textContent += ' Сыгранные минуты остались в этом браузере.';
     if (/PIN/i.test(e.message)) { store.set('pin', ''); $('d-pinw').hidden = false; }
-    if (e.name === 'AbortError' || e instanceof TypeError) msg.textContent = 'Нет ответа от дневника. Проверь запись в таблице перед повторной отправкой.';
     return;
   } finally {
     clearTimeout(timeout);
     session.saving = false;
     controls.forEach(el => el.disabled = false);
-    if (localOnly() && !$('d-form').hidden) updateSaveMode();
+    if (S === session && !$('d-form').hidden) updateSaveMode();
   }
   await new Promise(r => setTimeout(r, FAST ? 0 : 1500));
   await load();

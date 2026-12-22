@@ -56,7 +56,7 @@ function renderDrafts() {
   $('drafts').hidden = !drafts.length;
   $('draft-note').textContent = localOnly() ?
     'Занятия сохранены здесь. Когда появится связь, открой запись и перенеси её в дневник.' :
-    'Проверь день и минуты перед отправкой в дневник.';
+    'Эти занятия не попали в дневник. Проверь день и минуты перед отправкой или удали лишнее.';
   $('draft-list').replaceChildren(...drafts.map(draft => {
     const button = document.createElement('button');
     const total = Object.values(draft.minutes).reduce((a, b) => a+b, 0);
@@ -93,7 +93,9 @@ addEventListener('storage', event => {
   if (event.key === storagePrefix + 'drafts') renderDrafts();
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && !diaryLive && navigator.onLine !== false) load();
+  if (document.hidden) return;
+  if (!S) { archiveStale(); renderHero(); }
+  if (!diaryLive && navigator.onLine !== false) load();
 });
 prepareOffline();
 renderDrafts();

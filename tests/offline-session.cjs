@@ -123,7 +123,7 @@ test('Тренировка считает только игру, переклю�
   const {$,run}=app;
   let state;
   try {
-    run('let time=1000; performance.now=()=>time; function advanceTime(ms){time+=ms;tickPlayer()}');
+    run('let time=1000; performance.now=()=>time; function advanceTime(ms){for(;ms>0;ms-=1000){time+=Math.min(ms,1000);tickPlayer()}}');
     $('train').click();
     const times=()=>[$('training-time').textContent,$('p-time').textContent];
     assert.deepEqual(times(),['0:00','0:00']);
