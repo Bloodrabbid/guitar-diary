@@ -213,6 +213,10 @@ function pluck(m){if(bufs[m])return bufs[m];const sr=ac.sampleRate,fr=440*2**((m
 let master = true, active = true, volume = .8;
 function play(m){if(!st.snd || !master || !active)return;try{unlock();ctx();const t=ac.currentTime,src=ac.createBufferSource(),g=ac.createGain(),lp=ac.createBiquadFilter();src.buffer=pluck(m);lp.type='lowpass';lp.frequency.value=4200;g.gain.value=.9 * volume;src.connect(lp);lp.connect(g);g.connect(ac.destination);src.start(t)}catch(e){}}
 addEventListener('pointerdown',unlock,{once:true});
+/* после блокировки экрана iPhone может оставить звук немым — собираем его заново по первому нажатию */
+let stale=false;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ac&&matchMedia('(pointer: coarse)').matches)stale=true});
+document.addEventListener('click',()=>{if(!stale)return;stale=false;ac.close().catch(()=>{});ac=null;unlocked=false},true);
 
 /* строим гриф */
 let h='<div class="wood"></div>';

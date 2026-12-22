@@ -353,13 +353,21 @@ function advance(skip) {
     S.i++;
     setPhase('work');
     renderEx();
-    if (S.run) countIn();
+    if (S.run) {
+      // Экран гасили во время отдыха: без нажатия звук на iPhone не вернуть.
+      if (staleAudio && prefs.sound) pauseAfterSleep();
+      else countIn();
+    }
   }
   keep();
 }
 // Во время игры таймер срабатывает много раз в секунду, в фоновой вкладке — раз в секунду.
 // Больший разрыв значит, что телефон усыпил страницу: ноты молчали, это не игра.
 const SLEEP_GAP = 5;
+function pauseAfterSleep() {
+  setRun(false);
+  $('p-step').textContent = 'Экран был выключен, это время не засчитано. Нажми «Продолжить».';
+}
 function tickPlayer() {
   if (!S?.run) return;
   const now = performance.now(), dt = (now - S.ts) / 1000;
@@ -368,9 +376,7 @@ function tickPlayer() {
     S.cd = Math.max(0, S.cd-dt);
     if (!S.cd) startClock('play');
   } else if (S.phase === 'work' && dt > SLEEP_GAP) {
-    setRun(false);
-    $('p-step').textContent = 'Экран был выключен, это время не засчитано.';
-    return;
+    return pauseAfterSleep();
   } else {
     const elapsed = S.training ? dt : Math.min(S.left, dt);
     if (S.training) {
@@ -425,6 +431,9 @@ document.addEventListener('keydown', e => {
 });
 window.addEventListener('pagehide', keep);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) keep();
-  else screenLock();
+  if (document.hidden) {
+    // На отдыхе таймер идёт дальше: телефон можно отложить.
+    if (phone && S?.run && S.phase === 'work') { tickPlayer(); if (S.run) pauseAfterSleep(); }
+    keep();
+  } else screenLock();
 });

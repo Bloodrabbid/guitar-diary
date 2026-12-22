@@ -198,6 +198,22 @@ function wakeAudio() {
   }
 }
 document.addEventListener('visibilitychange', wakeAudio);
+// После блокировки экрана iPhone может оставить аудиоконтекст «рабочим», но немым:
+// часы идут, звука нет, и заметить это из кода нельзя. Поэтому на телефоне после
+// каждого ухода в фон собираем звук заново по первому нажатию.
+const phone = matchMedia('(pointer: coarse)').matches;
+let staleAudio = false;
+document.addEventListener('visibilitychange', () => {
+  if (!phone || !document.hidden || !ac) return;
+  staleAudio = true;
+  if (M.mode === 'metro') stopClock();
+});
+document.addEventListener('click', () => {
+  if (!staleAudio) return;
+  staleAudio = false;
+  if (M.mode) startClock(M.mode, true);
+  else resetAudio();
+}, true);
 window.addEventListener('pageshow', wakeAudio);
 // Звук запланирован заранее, разметка меняется только с наступлением доли.
 function schedule() {

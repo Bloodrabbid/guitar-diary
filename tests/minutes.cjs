@@ -27,8 +27,8 @@ test('В дневник попадает только сыгранное вре�
   const url = 'http://127.0.0.1:' + server.address().port + '/index.html?csv=/diary.csv&write=/save';
 
   // Таблица с одной строкой на упражнение. Скрипт пишет в неё и при потерянном ответе.
-  async function open(saved = {}, reply = 'ok') {
-    const context = await browser.newContext({serviceWorkers:'block'}), page = await context.newPage();
+  async function open(saved = {}, reply = 'ok', options = {}) {
+    const context = await browser.newContext({serviceWorkers:'block', ...options}), page = await context.newPage();
     const cells = {}, writes = [], state = {reply};
     page.setDefaultTimeout(6000);
     await context.route('**/*', route => {
@@ -122,6 +122,49 @@ test('В дневник попадает только сыгранное вре�
     await a.page.waitForFunction(() => !S.run);
     assert.equal(await a.page.evaluate(() => S.i), 0);
     assert.ok(await a.page.evaluate(() => S.acc[1]) < 60);
+    await a.close();
+  });
+  await t.test('После блокировки телефона звук собирается заново по нажатию', async () => {
+    const a = await open({}, 'ok', {hasTouch:true, isMobile:true, viewport:{width:390,height:844}});
+    const hide = hidden => a.page.evaluate(v => {
+      Object.defineProperty(document, 'hidden', {value:v, configurable:true});
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+    const lock = async () => { await a.page.evaluate(() => { window.old = ac; }); await hide(true); await hide(false); };
+    const sounding = () => a.page.waitForFunction(() => S.run && !S.cd && ac && ac !== window.old && ac.state === 'running' && M.bus);
+    await play(a.page);
+    await lock();
+    assert.equal(await a.page.evaluate(() => S.run), false);
+    assert.match(await a.page.textContent('#p-step'), /Продолжить/);
+    await a.page.click('#p-go');
+    await sounding();
+    await a.page.click('#p-x');
+    // Экран погас на отдыхе: отдых идёт, следующее упражнение ждёт нажатия.
+    await a.page.click('#go');
+    await a.page.waitForFunction(() => S.left < S.total);
+    await a.page.evaluate(() => { S.left = .1; });
+    await a.page.waitForFunction(() => S.phase === 'rest');
+    await lock();
+    assert.equal(await a.page.evaluate(() => S.run), true);
+    await a.page.evaluate(() => { S.left = .1; });
+    await a.page.waitForFunction(() => S.phase === 'work' && !S.run && S.i === 1);
+    await a.page.click('#p-go');
+    await sounding();
+    // Нажатие во время отдыха возвращает звук заранее, лишней паузы нет.
+    await a.page.evaluate(() => { S.left = .1; });
+    await a.page.waitForFunction(() => S.phase === 'rest');
+    await lock();
+    await a.page.click('#p-name');
+    await a.page.evaluate(() => { S.left = .1; });
+    await sounding();
+    assert.equal(await a.page.evaluate(() => S.i), 2);
+    await a.page.click('#p-x');
+    // Метроном на главной.
+    await a.page.click('#metro-go');
+    await lock();
+    assert.equal(await a.page.evaluate(() => M.mode), null);
+    await a.page.click('#metro-go');
+    await a.page.waitForFunction(() => M.mode === 'metro' && ac !== window.old && ac.state === 'running');
     await a.close();
   });
   await t.test('Плеер, оставленный на паузе на ночь, начинает счёт заново', async () => {
