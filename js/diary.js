@@ -94,7 +94,128 @@ function renderProgress() {
   $('ex-note').textContent = s.minutes > 0 ? 'Сумма минут по всем таблицам.' : 'Пока пусто. Минуты появятся после первого сохранённого занятия.';
   const max = Math.max(0, ...last.ex.map((r) => r.minutes));
   $('bars').replaceChildren(...last.ex.map((r) => { const li = document.createElement('li'), n = document.createElement('span'), b = document.createElement('div'), f = document.createElement('span'), v = document.createElement('span'); n.textContent = `${r.n}. ${EX[r.n - 1] ? EX[r.n - 1].t : r.exercise}`; b.className = 'b'; f.style.width = max ? r.minutes / max * 100 + '%' : '0'; b.append(f); v.className = 'v'; v.textContent = r.minutes || '0'; li.append(n, b, v); return li; }));
+  renderDays();
+  renderCharts();
+}
+function renderCharts() {
+  renderDaysChart();
   renderTempo();
+}
+// В таблице только числа месяца. Идём от последней записи назад и подбираем каждой
+// ближайшую предыдущую дату с таким числом. Таблицы без минут — планы, их пропускаем.
+const isoDay = d => [d.getFullYear(), padded(d.getMonth() + 1), padded(d.getDate())].join('-');
+const shiftDay = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+function dayLog(data, now = new Date()) {
+  const log = new Map(), keys = [];
+  for (let t = 1; t <= data.lastTable; t++) {
+    const days = data.tabs[t] || [];
+    if (days.some(k => data.cur[k].minutes > 0)) keys.push(...days);
+  }
+  while (keys.length && !(data.cur[keys.at(-1)].minutes > 0)) keys.pop();
+  let limit = shiftDay(now, 0);
+  for (const key of keys.reverse()) {
+    const entry = data.cur[key];
+    let date = limit;
+    for (let i = 0; i < 62 && date.getDate() !== entry.day; i++) date = shiftDay(date, -1);
+    if (date.getDate() !== entry.day) continue;
+    if (entry.minutes > 0) log.set(isoDay(date), entry);
+    limit = shiftDay(date, -1);
+  }
+  return log;
+}
+// Все дни подряд, с пропусками: так видно, где занятий не было.
+function dayRange(log, now = new Date()) {
+  const first = [...log.keys()].sort()[0], days = [];
+  if (!first) return days;
+  for (let d = shiftDay(now, 0); isoDay(d) >= first; d = shiftDay(d, -1)) days.unshift({date:d, entry:log.get(isoDay(d)) || null});
+  return days;
+}
+const SHORT = ['6 струн','1 струна','Змейка','Треуг./кв.','Hammer-on','Pull-off','Подтяжка ½','Подтяжка 1','Вибрато','Slide','Флажолеты','Подцепы','Штрих','Downstroke','Перебор'];
+const sumMinutes = list => list.reduce((s, d) => s + (d.entry?.minutes || 0), 0);
+const dayWord = n => plural(n, 'день', 'дня', 'дней');
+let weeksShown = 3;
+function renderDays() {
+  const days = dayRange(dayLog(last));
+  $('days-sec').hidden = !days.length;
+  if (!days.length) return;
+  const recent = days.slice(-7), before = days.slice(-14, -7), played = recent.filter(d => d.entry).length;
+  $('days-lead').textContent = `За последние ${recent.length} ${dayWord(recent.length)}: ${sumMinutes(recent)} мин, с гитарой ${played} ${dayWord(played)}.` +
+    (before.length === 7 ? ` За 7 дней до этого: ${sumMinutes(before)} мин.` : '');
+  // Просадку ищем только среди упражнений, начатых раньше этой недели.
+  const total = (list, n) => list.reduce((s, d) => s + (d.entry?.ex[last.names[n]] || 0), 0);
+  const started = last.names.map((_, n) => n).filter(n => total(days.slice(0, -7), n) > 0);
+  const least = started.sort((a, b) => total(recent, a) - total(recent, b))[0];
+  const skipped = recent.filter(d => !d.entry && isoDay(d.date) !== isoDay(new Date())).map(d => d.date.getDate());
+  $('days-dip').textContent = [
+    started.length > 1 ? `Меньше всего за это время: ${EX[least]?.t || last.names[least]}, ${total(recent, least)} мин.` : '',
+    skipped.length ? `Без занятий: ${skipped.join(', ')}-е.` : ''
+  ].filter(Boolean).join(' ');
+  const rows = last.names.map((_, n) => n).filter(n => total(days, n) > 0);
+  const weeks = [], today = isoDay(new Date());
+  for (const d of days) {
+    const monday = isoDay(shiftDay(d.date, -((d.date.getDay() + 6) % 7)));
+    if (weeks.at(-1)?.monday !== monday) weeks.push({monday, days:[]});
+    weeks.at(-1).days.push(d);
+  }
+  weeks.reverse();
+  $('weeks').replaceChildren(...weeks.slice(0, weeksShown).map(week => {
+    const [y, m, dd] = week.monday.split('-').map(Number), monday = new Date(y, m - 1, dd);
+    const cols = Array.from({length:7}, (_, i) => {
+      const date = shiftDay(monday, i);
+      return {date, known:week.days.find(d => isoDay(d.date) === isoDay(date))};
+    });
+    const table = document.createElement('table'), row = (label, cells, sum, cls = '') => {
+      const tr = table.insertRow(), th = document.createElement('th');
+      tr.className = cls;
+      th.scope = 'row'; th.textContent = label;
+      tr.append(th);
+      cells.forEach(({value, heat, off}) => {
+        const td = tr.insertCell();
+        td.textContent = off ? '' : value || '–';
+        if (!off && !value) td.className = 'none';
+        if (heat) td.style.setProperty('--heat', heat);
+      });
+      const td = tr.insertCell();
+      td.className = 'sum'; td.textContent = sum;
+    };
+    table.className = 'week';
+    const short = d => d.toLocaleDateString('ru-RU', {day:'numeric', month:'long'});
+    table.createCaption().textContent = short(monday) + ' – ' + short(shiftDay(monday, 6));
+    const head = table.createTHead().insertRow();
+    head.append(document.createElement('td'), ...cols.map(({date}, i) => {
+      const th = document.createElement('th'), num = document.createElement('b');
+      th.scope = 'col';
+      if (isoDay(date) === today) th.className = 'today';
+      num.textContent = date.getDate();
+      th.append(['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][i], num);
+      return th;
+    }), Object.assign(document.createElement('th'), {scope:'col', textContent:'Сумма'}));
+    const minutes = get => cols.map(({known}) => {
+      const value = known?.entry ? get(known.entry) || 0 : 0;
+      return {value, off:!known, heat:value ? (.18 + .62 * Math.min(1, value / 30)).toFixed(2) : 0};
+    });
+    for (const n of rows) row((n + 1) + '. ' + (SHORT[n] || last.names[n]), minutes(e => e.ex[last.names[n]]), total(week.days, n) || '–');
+    row('Всего, мин', minutes(e => e.minutes).map(c => ({...c, heat:0})), sumMinutes(week.days), 'total');
+    row('Темп, BPM', cols.map(({known}) => ({value:known?.entry?.bpm, off:!known})), '', 'pace');
+    return table;
+  }));
+  $('weeks-more').hidden = weeks.length <= weeksShown;
+}
+$('weeks-more').onclick = () => { weeksShown = Infinity; renderDays(); };
+function renderDaysChart() {
+  const box = $('days-chart'), days = last ? dayRange(dayLog(last)).slice(-28) : [];
+  if (!box.clientWidth || !days.length) return;
+  const W = box.clientWidth, H = 170, m = {t:22, r:4, b:24, l:4}, step = (W - m.l - m.r) / Math.max(days.length, 7);
+  const played = days.filter(d => d.entry), average = Math.round(sumMinutes(days) / played.length || 0);
+  const max = Math.max(1, ...days.map(d => d.entry?.minutes || 0)), y = v => H - m.b - v / max * (H - m.t - m.b);
+  const svg = el('svg', {width:W, height:H, role:'img', 'aria-label':`Минут в день, в среднем ${average} за день занятий`});
+  days.forEach((d, i) => {
+    const v = d.entry?.minutes || 0, cx = m.l + step * (i + .5), w = Math.min(34, step * .7);
+    svg.append(el('rect', {x:cx - w / 2, y:v ? y(v) : H - m.b - 3, width:w, height:v ? H - m.b - y(v) : 3, rx:Math.min(4, w / 3), fill:v ? 'var(--acc)' : 'var(--line)'}));
+    if (v && step >= 19) svg.append(el('text', {x:cx, y:y(v) - 6, 'text-anchor':'middle', class:'val'}, v));
+    if ((days.length - 1 - i) % Math.max(1, Math.ceil(20 / step)) === 0) svg.append(el('text', {x:cx, y:H - 6, 'text-anchor':'middle'}, d.date.getDate()));
+  });
+  box.replaceChildren(svg);
 }
 function renderTempo() {
   const box = $('tempo'), d = last ? last.tempo : [];

@@ -23,7 +23,7 @@ function diary(search = '', storage = new Map()) {
   }
   return vm.runInContext(`({
     read: csv => last = analyse(parseCSV(csv)),
-    targetBpm, store, saveUrl
+    targetBpm, store, saveUrl, dayLog, dayRange, isoDay
   })`, context);
 }
 
@@ -85,4 +85,12 @@ test('Упражнения 1–4 сохраняют круги и предупр
     assert.equal(changeCue(ex, 36, 0, 799), 2);
     assert.equal(changeCue(ex, 196, 196, 199), 0);
   }
+});
+
+test('Дни получают даты назад от сегодня, пропуски остаются видны, таблицы-планы пропускаются', () => {
+  const d = diary();
+  const data = d.read([',Дата,30,31,1,3,4,5\n,BPM,40,42,44,46,,\n,Хроматика,8,9,10,11,,', ',Дата,3,4\n,BPM,130,132\n,Хроматика,,'].join('\n\n'));
+  const now = new Date(2027, 0, 4), log = d.dayLog(data, now);
+  assert.deepEqual([...log.keys()].sort(), ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-03']);
+  assert.deepEqual(Array.from(d.dayRange(log, now), x => x.entry?.minutes || 0), [8, 9, 10, 0, 11, 0]);
 });

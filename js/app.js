@@ -53,7 +53,7 @@ function route() {
     fr.src = 'trainer.html';
   }
   if (fr.src) fr.contentWindow.postMessage({type:'guitar-active', active:v === 'fretboard'}, '*');
-  if (v === 'progress') renderTempo();
+  if (v === 'progress') renderCharts();
   if (v === 'today') renderHero();
   scrollTo(0,0);
 }
@@ -66,7 +66,7 @@ addEventListener('hashchange',route);
 let rt;
 addEventListener('resize', () => {
   clearTimeout(rt);
-  rt = setTimeout(() => { if (!$('progress').hidden) renderTempo(); }, 120);
+  rt = setTimeout(() => { if (!$('progress').hidden) renderCharts(); }, 120);
 });
 renderPlan();
 renderGrid();

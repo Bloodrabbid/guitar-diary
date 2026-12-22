@@ -202,6 +202,22 @@ details p{margin-top:10px;font-size:14px;color:var(--mut)}
 .chart text{font:13px Onest,Arial,sans-serif;fill:var(--mut)}
 .chart .val{fill:var(--ink)}
 .tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 14px #0003;border-radius:8px;padding:6px 10px;font-size:14px;white-space:nowrap}
+#days-chart{margin:14px 0 6px}
+#weeks{display:grid;gap:8px 36px;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));align-items:start}
+.week{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed;font-size:14px;font-variant-numeric:tabular-nums;margin:20px 0}
+.week caption{text-align:left;font-weight:650;padding-bottom:6px}
+.week th,.week td{padding:6px 0;text-align:center;font-weight:500;border-radius:6px;height:32px}
+.week tr>:first-child{width:27%;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.week tr>:last-child{width:13%;text-align:right;padding-right:2px}
+.week thead th{color:var(--mut);font-size:12px;line-height:1.25}
+.week thead b{display:block;color:var(--ink);font-size:14px}
+.week thead .today,.week thead .today b{color:var(--acc)}
+.week tbody th{color:var(--mut)}
+.week td[style]{background:rgb(255 121 62 / var(--heat))}
+.week .none{color:#6d6e78}
+.week .sum,.week .total td,.week .total th{font-weight:650;color:var(--ink)}
+.week .total>*{border-top:1px solid var(--line);border-radius:0}
+.week .pace td,.week .pace th{color:var(--mut);font-size:13px}
 .bars{display:grid;gap:10px}
 .bars li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) 3em;gap:12px;align-items:center}
 .bars .v{text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
@@ -615,3 +631,5 @@ select{cursor:pointer}
   #training-total{font-size:0;padding-left:4px}
   .pl-head{gap:2px}
 }
+
+@media(max-width:480px){.week{font-size:13px}.week tr>:first-child{font-size:12px;width:28%}.week thead th{font-size:11px}}
