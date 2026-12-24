@@ -23,7 +23,7 @@ function diary(search = '', storage = new Map()) {
   }
   return vm.runInContext(`({
     read: csv => last = analyse(parseCSV(csv)),
-    targetBpm, store, saveUrl, dayLog, dayRange, isoDay
+    targetBpm, activeTable, store, saveUrl, dayLog, dayRange, isoDay
   })`, context);
 }
 
@@ -93,4 +93,19 @@ test('Дни получают даты назад от сегодня, проп�
   const now = new Date(2027, 0, 4), log = d.dayLog(data, now);
   assert.deepEqual([...log.keys()].sort(), ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-03']);
   assert.deepEqual(Array.from(d.dayRange(log, now), x => x.entry?.minutes || 0), [8, 9, 10, 0, 11, 0]);
+});
+
+test('Для записи берётся таблица, где есть сегодняшнее число, даже если раньше выбрали другую', () => {
+  const app = diary(), day = new Date().getDate(), other = n => (day + n - 1) % 31 + 1;
+  const table = (d, minutes) => `,Дата,${d}\n,BPM,\n,Гамма,${minutes}`;
+  app.store.set('tbl', '1');
+  app.read([table(other(3), 5), table(day, '')].join('\n\n'));
+  assert.equal(app.activeTable(), 2);
+  app.read([table(day, 5), table(day, 5)].join('\n\n'));
+  assert.equal(app.activeTable(), 1);
+  app.read([table(other(3), 5), table(other(4), 5)].join('\n\n'));
+  assert.equal(app.activeTable(), 1);
+  app.store.set('tbl', '');
+  app.read([table(other(3), 5), table(other(4), 5), table(day, '')].join('\n\n'));
+  assert.equal(app.activeTable(), 3);
 });

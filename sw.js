@@ -3,7 +3,7 @@
 // Меняй версию вместе с файлами тренажёра. Новая версия начинает работать
 // после закрытия предыдущей, чтобы не прерывать занятие во время обновления.
 const PREFIX = 'guitar-diary:' + self.registration.scope + ':';
-const CACHE = PREFIX + 'v10';
+const CACHE = PREFIX + 'v11';
 const shell = [
   'index.html', 'trainer.html', 'manifest.webmanifest', 'assets/studio.css',
   'assets/guitar.svg', 'assets/pick.svg', 'assets/icon-192.png', 'assets/icon-512.png',

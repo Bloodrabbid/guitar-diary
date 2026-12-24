@@ -64,11 +64,14 @@ let diaryLive = false, loadId = 0;
 const DAY = () => new Date().getDate();
 function activeTable() {
   if (!last) return 1;
-  const o = +store.get('tbl'); if (o >= 1 && o <= last.lastTable) return o;
+  const today = k => !!last.cur[k + '|' + DAY()];
   let t = 0; for (let k = 1; k <= last.lastTable; k++) if ((last.tabs[k] || []).some((key) => last.cur[key].minutes > 0)) t = k;
-  if (t) return t;
-  for (let k = 1; k <= last.lastTable; k++) if (last.cur[k + '|' + DAY()]) return k;
-  return 1;
+  // В последней заполненной таблице числа могли закончиться: тогда берём следующую, где есть сегодня.
+  if (!t || !today(t)) for (let k = t + 1; k <= last.lastTable; k++) if (today(k)) { t = k; break; }
+  // Выбор из настроек действует, пока в той таблице есть сегодняшний день или его нет нигде.
+  const chosen = +store.get('tbl');
+  if (chosen >= 1 && chosen <= last.lastTable && (today(chosen) || !t || !today(t))) return chosen;
+  return t || 1;
 }
 const todayKey = () => { if (!last) return ''; const k = activeTable() + '|' + DAY(); return last.cur[k] ? k : ''; };
 function prevBpm() {
