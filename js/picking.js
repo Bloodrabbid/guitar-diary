@@ -14,7 +14,7 @@ function pickingTips(ex, legato) {
   if (ex.n >= 5 && ex.n <= 10 && ex.n !== 9) {
     tips.push('На одной струне чередуй направления по проходам. Первый проход — вниз, второй — вверх.');
   }
-  if (ex.n >= 12) return [...tips, 'Здесь отрабатывай рисунок струн медиатором. Для исходной партии правой руки выбери «Как в уроке».'];
+  if (rightHand(ex)) return [...tips, 'Здесь отрабатывай рисунок струн медиатором. Для исходной партии правой руки выбери «Как в уроке».'];
   const original = ex.n === 1 || ex.n === 3 ? ex.tips.slice(0, -1) :
     ex.n === 6 ? ['Заранее прижми обе ноты. Верхнюю ноту бери по подсказке, нижнюю извлекай сдёргиванием.', ...ex.tips.slice(1)] : ex.tips;
   return [...tips, ...original];
@@ -56,6 +56,7 @@ function pickGroupStart(ex, i) {
     case 3: return prev[2] !== st[2];
     case 4: return pickPass(ex, i) !== pickPass(ex, i - 1);
     case 11: return true;
+    case 16: return prev[6] !== st[6];
     default: return false;
   }
 }

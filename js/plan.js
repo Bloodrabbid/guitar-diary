@@ -5,13 +5,14 @@ const slot = (id, variant = null) => ({id, variant});
 const validSlot = s => !!EX[s?.id - 1] && (s.variant == null || !!EX[s.id - 1].vars?.[s.variant]);
 const exerciseFor = ({id, variant}) => {
   const e = EX[id - 1];
-  return variant == null ? e : {...e, ...e.vars[variant], t: e.vars[variant].name};
+  return variant == null ? e : {...e, ...e.vars[variant], t: e.vars[variant].t || e.vars[variant].name};
 };
 const slotName = (ids, vars, i) => exerciseFor(slot(ids[i], vars?.[i])).t;
 const week1 = () => !last || last.summary.days < 7;
 function courseSlots() {
-  const ids = week1() ? [1, 2, 3, 4, 4] : [1, 2, 3, 4, 4, 5, 6, 7, 8, 9];
-  return ids.map((id, i) => slot(id, id === 4 ? Number(ids[i - 1] === id) : null));
+  // Урок 3: упражнения 1–8 без pull-off и первый паттерн пентатоники.
+  const ids = week1() ? [1, 2, 3, 4, 4] : [1, 2, 3, 4, 4, 5, 7, 8, 16];
+  return ids.map((id, i) => slot(id, id === 4 ? Number(ids[i - 1] === id) : id === 16 ? 0 : null));
 }
 const choices = EX.flatMap(e => e.vars ? e.vars.map((_, i) => slot(e.n, i)) : [slot(e.n)]);
 const legacy = readData('plan', []);

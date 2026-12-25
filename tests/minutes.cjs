@@ -36,7 +36,7 @@ test('В дневник попадает только сыгранное вре�
       if (u.pathname === '/diary.csv') {
         const days = Array.from({length:31}, (_,i) => i+1);
         return route.fulfill({contentType:'text/csv;charset=utf-8', body:[',Дата,' + days, ',BPM,' + days.map(d => cells['BPM|' + d] ?? ''),
-          ...Array.from({length:15}, (_,i) => ',Упр' + (i+1) + ',' + days.map(d => cells['Упр' + (i+1) + '|' + d] ?? ''))].join('\n')});
+          ...Array.from({length:16}, (_,i) => ',Упр' + (i+1) + ',' + days.map(d => cells['Упр' + (i+1) + '|' + d] ?? ''))].join('\n')});
       }
       if (u.pathname === '/save') {
         const data = route.request().postDataJSON();

@@ -66,7 +66,7 @@ test('Hammer-on держит 5-й лад, на второй ноте пары в
   }
 });
 
-test('Оба варианта фигур, все 15 упражнений, фрагменты и исходный режим', () => {
+test('Оба варианта фигур, все упражнения, фрагменты и исходный режим', () => {
   for (const ex of EX.flatMap(e => e.vars ? e.vars.map(v => ({...e,...v})) : [e])) {
     assert.equal(pickingPlan(ex,0,ex.seq.length-1,'original',0), null);
     for (const k of [1,2,3,4]) {
@@ -94,5 +94,22 @@ test('По умолчанию все ноты медиатором, кроме �
       const repeated = pickingPlan(ex, 0, ex.seq.length-1, '3', 0);
       assert.ok(repeated.every(p => p.hits === 3),ex.t);
     }
+  }
+});
+
+test('Пентатоника: пять паттернов из нот ля минорной, тоники отмечены, на развороте меняется штрих', () => {
+  const open = {6:40, 5:45, 4:50, 3:55, 2:59, 1:64}, penta = EX[15];
+  assert.equal(penta.n, 16);
+  assert.deepEqual(Array.from(penta.vars, v => v.seq.filter((x, i) => i < 12 && x[2] === 'root').map(x => x[0] + ':' + x[1]).join(' ')),
+    ['6:5 4:7 1:5', '4:7 2:10', '5:12 2:10', '5:12 3:14', '6:5 3:2 1:5']);
+  for (const v of penta.vars) {
+    const ex = {...penta, ...v}, notes = pickingPlan(ex, 0, 23, '1', 0);
+    assert.equal(ex.seq.length, 24);
+    for (const [s, f, tag] of ex.seq) {
+      const pitch = (open[s] + f) % 12;
+      assert.ok([9, 0, 2, 4, 7].includes(pitch), v.name + ' ' + s + ':' + f);
+      assert.equal(tag === 'root', pitch === 9);
+    }
+    assert.ok(notes.every((x, i) => x.dir === (i < 12 ? -1 : 1)), v.name);
   }
 });

@@ -159,7 +159,7 @@ function renderEx(at) {
   const tips = picking ? pickingTips(e, S.legato) : e.tips;
   $('p-tips').replaceChildren(...tips.map(t => Object.assign(document.createElement('li'),{textContent:t})));
   $('p-watch').replaceChildren(Object.assign(document.createElement('b'), {textContent:'Частая ошибка. '}),
-    picking && e.n >= 12 ? 'Медиатор задевает соседнюю струну при возврате. Возвращай кисть свободно, над струной.' : e.w);
+    picking && rightHand(e) ? 'Медиатор задевает соседнюю струну при возврате. Возвращай кисть свободно, над струной.' : e.w);
   $('p-q').textContent = e.q || '';
   $('p-q').hidden = !e.q;
   $('p-next').hidden = !S.training && (S.i === S.ids.length-1 || S.course);
@@ -190,7 +190,7 @@ function showStep(idx, hit = S.hit, cycle = S.cycle) {
   const fg = st[5] ?? (e.fing && st[1] ? st[1]-e.fing+1 : null);
   const hint = e.hold ? (st[2] === 'h' ? 'ударь пальцем, продолжай держать 5-й лад' :
     pick && !pick.hits ? 'сними верхний палец, держи 5-й лад' : 'держи струну зажатой') :
-    pick && e.n >= 12 ? '' : TAG[st[2]];
+    pick && rightHand(e) ? '' : TAG[st[2]];
   $('p-step').textContent = `${st[0]}-я струна · ${st[1] ? st[1] + '-й лад' : 'открытая'}` +
     (fg ? ' · палец ' + fg : '') + (hint ? ' · ' + hint : '') +
     (['tri','sq'].includes(st[2]) ? ', повтор ' + st[3] + ' из 10' : '') +
