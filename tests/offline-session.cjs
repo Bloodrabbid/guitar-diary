@@ -12,7 +12,7 @@ const day = new Date().getDate();
 const csv = minutes => [
   ',Дата,1,2,3,4,5,6,7,' + day,
   ',BPM,36,38,40,42,44,46,48,53',
-  ...Array.from({length:16},(_,i)=>',Упр '+(i+1)+',1,1,1,1,1,1,1,'+(i===0?minutes:''))
+  ...Array.from({length:17},(_,i)=>',Упр '+(i+1)+',1,1,1,1,1,1,1,'+(i===0?minutes:''))
 ].join('\n');
 
 async function open(online, data={}, query='') {
@@ -55,7 +55,7 @@ test('Копия дневника сохраняет неделю и темп. �
   first.close();
   const app=await open(false,saved);
   try {
-    assert.equal(app.$('plan').children.length,9);
+    assert.equal(app.$('plan').children.length,10);
     assert.equal(app.$('h-tempo').textContent,'53 BPM');
     app.$('go').click();
     app.run('S.acc={1:120,2:60}; S.complete=true; finish()');

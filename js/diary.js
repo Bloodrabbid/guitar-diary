@@ -133,7 +133,7 @@ function dayRange(log, now = new Date()) {
   for (let d = shiftDay(now, 0); isoDay(d) >= first; d = shiftDay(d, -1)) days.unshift({date:d, entry:log.get(isoDay(d)) || null});
   return days;
 }
-const SHORT = ['6 струн','1 струна','Змейка','Треуг./кв.','Hammer-on','Pull-off','Подтяжка ½','Подтяжка 1','Вибрато','Slide','Флажолеты','Подцепы','Штрих','Downstroke','Перебор','Пентатоника'];
+const SHORT = ['6 струн','1 струна','Змейка','Треуг./кв.','Hammer-on','Pull-off','Подтяжка ½','Подтяжка 1','Вибрато','Slide','Флажолеты','Подцепы','Штрих','Downstroke','Перебор','Пентатоника','Трезвучия'];
 const sumMinutes = list => list.reduce((s, d) => s + (d.entry?.minutes || 0), 0);
 const dayWord = n => plural(n, 'день', 'дня', 'дней');
 let weeksShown = 3;

@@ -24,7 +24,7 @@ function pickingTips(ex, legato) {
 // все струны, а в фигурах отрабатываем десять повторов на паре струн.
 function pickPass(ex, i) {
   if (ex.n === 4) return Math.floor(i / 40);
-  if (ex.n === 1 || ex.n === 3) return ex.seq[i][7] - 1;
+  if ([1, 3, 17].includes(ex.n)) return ex.seq[i][7] - 1;
   return 0;
 }
 
@@ -35,6 +35,7 @@ function pickDirection(ex, i, pass) {
   if (ex.dir) return -ex.dir(st);
   if (ex.n === 1) return i % 48 < 24 ? -1 : 1;
   if (ex.n === 11) return i < 6 ? -1 : 1;
+  if (ex.n === 17) return i % 6 < 3 ? -1 : 1;
   if (ex.n === 2 && ex.seq[0][0] !== ex.seq.at(-1)[0]) return -1;
   const string = st[0];
   // Направление задаёт переход на текущую струну. Для начальной
@@ -57,6 +58,7 @@ function pickGroupStart(ex, i) {
     case 4: return pickPass(ex, i) !== pickPass(ex, i - 1);
     case 11: return true;
     case 16: return prev[6] !== st[6];
+    case 17: return true;
     default: return false;
   }
 }

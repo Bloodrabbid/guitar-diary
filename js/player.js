@@ -190,7 +190,7 @@ function showStep(idx, hit = S.hit, cycle = S.cycle) {
   const fg = st[5] ?? (e.fing && st[1] ? st[1]-e.fing+1 : null);
   const hint = e.hold ? (st[2] === 'h' ? 'ударь пальцем, продолжай держать 5-й лад' :
     pick && !pick.hits ? 'сними верхний палец, держи 5-й лад' : 'держи струну зажатой') :
-    pick && rightHand(e) ? '' : TAG[st[2]];
+    pick && rightHand(e) ? '' : e.hint ? e.hint(st) : TAG[st[2]];
   $('p-step').textContent = `${st[0]}-я струна · ${st[1] ? st[1] + '-й лад' : 'открытая'}` +
     (fg ? ' · палец ' + fg : '') + (hint ? ' · ' + hint : '') +
     (['tri','sq'].includes(st[2]) ? ', повтор ' + st[3] + ' из 10' : '') +

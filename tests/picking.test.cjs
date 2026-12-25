@@ -113,3 +113,25 @@ test('Пентатоника: пять паттернов из нот ля ми�
     assert.ok(notes.every((x, i) => x.dir === (i < 12 ? -1 : 1)), v.name);
   }
 });
+
+test('Трезвучия: интервалы, имена нот, сдвиг на 2-й струне и доступная растяжка', () => {
+  const open = {6:40, 5:45, 4:50, 3:55, 2:59, 1:64}, ex = EX[16], [both, maj, min] = ex.vars;
+  assert.equal(ex.n, 17);
+  assert.deepEqual(Array.from(ex.vars, v => v.seq.length), [480, 240, 240]);
+  for (const [v, third] of [[maj, 4], [min, 3]]) {
+    for (let i = 0; i < v.seq.length; i += 6) {
+      const six = v.seq.slice(i, i + 6), pitch = six.map(([s, f]) => open[s] + f), frets = six.map(x => x[1]);
+      assert.deepEqual(Array.from(pitch, x => x - pitch[0]), [0, third, 7, 7, third, 0]);
+      assert.equal(six.filter(x => x[2] === 'root').length, 2);
+      assert.ok(Math.min(...frets) > 0 && Math.max(...frets) - Math.min(...frets) <= 3);
+    }
+  }
+  const at = (v, s) => Array.from(v.seq.find(x => x[0] === s && x[2] === 'root') && v.seq.filter(x => x[3] === s && x[6] === 5).slice(0, 3), x => x[1]);
+  assert.deepEqual([6, 5, 4, 3].map(s => at(maj, s)), [[5, 4, 2], [5, 4, 2], [5, 4, 3], [5, 5, 3]]);
+  assert.deepEqual([6, 5, 4, 3].map(s => at(min, s)), [[5, 3, 2], [5, 3, 2], [5, 3, 3], [5, 4, 3]]);
+  const names = v => new Set(Array.from(v.seq, x => ex.hint(x)));
+  for (const text of ['ля мажор: большая терция до♯', 'ми♭ мажор: квинта си♭', 'си мажор: квинта фа♯']) assert.ok(names(maj).has(text), text);
+  for (const text of ['до минор: малая терция ми♭', 'си♭ минор: малая терция ре♭', 'ре минор: квинта ля']) assert.ok(names(min).has(text), text);
+  const notes = pickingPlan({...ex, ...both}, 0, 95, '1', 0);
+  assert.ok(notes.every((x, i) => x.dir === (i % 6 < 3 ? -1 : 1)));
+});

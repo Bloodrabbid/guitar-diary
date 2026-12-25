@@ -27,7 +27,7 @@ async function verifyStudio(browser, url) {
   const csv = () => [
     ',Дата,1,2,3,4,5,6,7,8',
     ',BPM,50,52,54,56,58,60,62,64',
-    ...Array.from({length:16}, (_,i) => ',Упр' + (i+1) + ',' +
+    ...Array.from({length:17}, (_,i) => ',Упр' + (i+1) + ',' +
       Array.from({length:8}, (_,j) => i === 0 && j < days ? '8' : '').join(','))
   ].join('\n');
   await context.route(/^https?:/, route => {
@@ -93,13 +93,13 @@ async function verifyStudio(browser, url) {
     await click('apply-plan');
     days = 7;
     await t.reload();
-    await t.locator('#plan li').nth(8).waitFor();
-    check(await text('h-duration') === '88 мин', 'После первой недели');
+    await t.locator('#plan li').nth(9).waitFor();
+    check(await text('h-duration') === '98 мин', 'После первой недели');
     await click('manual');
     check(await el('d-save').isDisabled(), 'Отключение записи с ускоренным таймером');
     await click('d-drop');
     await t.goto(url);
-    await t.locator('#plan li').nth(8).waitFor();
+    await t.locator('#plan li').nth(9).waitFor();
     await click('manual');
     await el('d-day').selectOption('1|1');
     await t.locator('#d-list [data-n="1"]').fill('5');
@@ -164,7 +164,7 @@ async function verifyStudio(browser, url) {
     await t.waitForFunction(() => window.testStream.getTracks().every(track => track.readyState === 'ended'));
 
     await nav('technique');
-    check(await t.locator('.excard').count() === 16, 'Все исходные упражнения');
+    check(await t.locator('.excard').count() === 17, 'Все исходные упражнения');
     await el('find').fill('треугольник');
     await t.locator('.star').click();
     await el('find').fill('');
@@ -190,7 +190,7 @@ async function verifyStudio(browser, url) {
     check(await text('step-number') !== stepBefore, 'Стрелка после клика мышью листает шаги');
     await click('p-x');
     await click('only-stars');
-    for (let i=0; i<16; i++) {
+    for (let i=0; i<17; i++) {
       await t.locator('.exercise').nth(i).click();
       check(await text('pick-stroke') === '↓ Downstroke' && await text('pick-count') === 'Удар 1 из 1', 'Начальный штрих № ' + (i+1));
       if (i === 4) {
@@ -208,7 +208,7 @@ async function verifyStudio(browser, url) {
     }
     await nav('progress');
     await t.locator('#tempo circle').first().waitFor();
-    check(await t.locator('#bars li').count() === 16 && await t.locator('#tempo circle').count() === 7, 'График и минуты');
+    check(await t.locator('#bars li').count() === 17 && await t.locator('#tempo circle').count() === 7, 'График и минуты');
     await nav('fretboard');
     const fretboard = t.frameLocator('#frame');
     for (const id of ['tQuiz','tEar','tMap']) await fretboard.locator('#'+id).click();
