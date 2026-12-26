@@ -2,13 +2,17 @@
 
 /* ---------- звук ---------- */
 let ac, unlocked = false;
+const phone = matchMedia('(pointer: coarse)').matches;
+// staleAudio: звук закрыт, ждём нажатия.
+let staleAudio = false, heartbeat = Date.now();
+const canResume = () => !phone || !navigator.userActivation || navigator.userActivation.isActive;
 const bufs = {};
 function ctx() {
   if (!ac || ac.state === 'closed') {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
     ac = new (window.AudioContext || window.webkitAudioContext)();
   }
-  if (ac.state !== 'running') ac.resume().catch(() => {});
+  if (ac.state !== 'running' && canResume()) ac.resume().catch(() => {});
   return ac;
 }
 function unlock() {
@@ -46,7 +50,7 @@ function playStep(st, t, stepDur, pick) {
   src.connect(lp); lp.connect(g); g.connect(M.bus); src.start(t); src.stop(t + Math.max(1.2, stepDur + .6));
 }
 function click(t, strong) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = strong ? 1500 : 1000; g.gain.setValueAtTime((strong ? .3 : .18) * prefs.click / 100, t); g.gain.exponentialRampToValueAtTime(.001, t + .04); o.connect(g); g.connect(M.bus); o.start(t); o.stop(t + .05); }
-function chime() { if (!prefs.sound) return; try { ctx(); [0, .18, .36].forEach((d, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + d; o.frequency.value = [660, 880, 1320][i]; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .32); }); } catch (e) {} }
+function chime() { if (!prefs.sound || phone && (document.hidden || staleAudio)) return; try { ctx(); [0, .18, .36].forEach((d, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + d; o.frequency.value = [660, 880, 1320][i]; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .32); }); } catch (e) {} }
 
 function blips(count, time) {
   for (let i = 0; i < count; i++) {
@@ -170,6 +174,13 @@ function checkAudioClock(now) {
     return true;
   }
   if (document.hidden) return true;
+  if (phone && prefs.sound) {
+    // Новый контекст без нажатия будет немым: останавливаемся и просим нажать.
+    if (performance.now() - M.lastProgress < 2500) return true;
+    if (M.mode !== 'metro' && S?.run) { S.audioBlocked = true; setRun(false); }
+    dropAudio();
+    return false;
+  }
   if (ac.state !== 'running' && ac.state !== 'closed' && !M.resumeRequested) {
     M.resumeRequested = true;
     ac.resume().catch(() => {});
@@ -192,29 +203,32 @@ function checkAudioClock(now) {
   return false;
 }
 function wakeAudio() {
-  if (!document.hidden && M.mode && ac && ac.state !== 'running') {
-    if (ac.state === 'closed') startClock(M.mode, true);
-    else ac.resume().catch(() => {});
-  }
+  // На телефоне resume() без нажатия может заклинить звук до закрытия страницы.
+  if (phone || document.hidden || !M.mode || !ac || ac.state === 'running') return;
+  if (ac.state === 'closed') startClock(M.mode, true);
+  else ac.resume().catch(() => {});
 }
 document.addEventListener('visibilitychange', wakeAudio);
-// После блокировки экрана iPhone может оставить аудиоконтекст «рабочим», но немым:
-// часы идут, звука нет, и заметить это из кода нельзя. Поэтому на телефоне после
-// каждого ухода в фон собираем звук заново по первому нажатию.
-const phone = matchMedia('(pointer: coarse)').matches;
-let staleAudio = false;
-document.addEventListener('visibilitychange', () => {
-  if (!phone || !document.hidden || !ac) return;
+window.addEventListener('pageshow', wakeAudio);
+// После блокировки экрана iPhone может оставить аудиоконтекст «рабочим», но немым: из кода
+// это не видно. Поэтому при уходе в фон закрываем звук совсем, а новый создаём только
+// внутри нажатия, как на свежей странице.
+function dropAudio() {
+  if (!phone || !ac) return;
   staleAudio = true;
-  if (M.mode === 'metro') stopClock();
-});
+  $('p-reload').hidden = false;
+  stopClock();
+  resetAudio();
+  try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch {}
+}
 document.addEventListener('click', () => {
+  heartbeat = Date.now();
   if (!staleAudio) return;
   staleAudio = false;
   if (M.mode) startClock(M.mode, true);
-  else resetAudio();
+  // Занятие идёт само, например отдых: звук для следующего упражнения разрешает это нажатие.
+  else if (S?.run) unlock();
 }, true);
-window.addEventListener('pageshow', wakeAudio);
 // Звук запланирован заранее, разметка меняется только с наступлением доли.
 function schedule() {
   if (!M.mode) return;

@@ -638,3 +638,5 @@ select{cursor:pointer}
 .fld[hidden]{display:none}
 .duration .picks{display:none;font-style:normal}
 @media(max-width:700px){.duration .picks{display:inline}}
+#p-reload{grid-column:1/-1}
+#p-reload[hidden]{display:none}

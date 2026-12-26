@@ -210,9 +210,9 @@ const sc={right:0,total:0,streak:0,best:saved.best||0,miss:saved.miss||{}};
 let q=null,timer=null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify({strings:[...st.strings],nat:st.nat,ru:st.ru,snd:st.snd,qt:st.qt,max:st.max,lv:st.lv,ct:st.ct,iv:st.iv,cs:[...st.cs],root:st.root,best:sc.best,miss:sc.miss}))}catch(e){}}
 
-let ac;
+let ac,stale=false;const phone=matchMedia('(pointer: coarse)').matches;
 const bufs={};let unlocked=false;
-function ctx(){if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}ac=new(window.AudioContext||window.webkitAudioContext)()}if(ac.state!=='running')ac.resume().catch(()=>{});return ac}
+function ctx(){if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}ac=new(window.AudioContext||window.webkitAudioContext)()}if(ac.state!=='running'&&(!phone||!navigator.userActivation||navigator.userActivation.isActive))ac.resume().catch(()=>{});return ac}
 function unlock(){if(unlocked)return;unlocked=true;try{ctx();
   /* тихий звук через <audio> переводит iPhone в режим «медиа», чтобы играло даже при беззвучном режиме */
   const sr=8000,n=800,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>[...t].forEach((c,j)=>v.setUint8(o+j,c.charCodeAt(0)));
@@ -228,12 +228,11 @@ function pluck(m){if(bufs[m])return bufs[m];const sr=ac.sampleRate,fr=440*2**((m
   const fade=Math.floor(sr*.05);for(let i=0;i<fade;i++)d[len-1-i]*=i/fade;
   return bufs[m]=b}
 let master = true, active = true, volume = .8;
-function play(m){if(!st.snd || !master || !active)return;try{unlock();ctx();const t=ac.currentTime,src=ac.createBufferSource(),g=ac.createGain(),lp=ac.createBiquadFilter();src.buffer=pluck(m);lp.type='lowpass';lp.frequency.value=4200;g.gain.value=.9 * volume;src.connect(lp);lp.connect(g);g.connect(ac.destination);src.start(t)}catch(e){}}
+function play(m){if(!st.snd || !master || !active || stale)return;try{unlock();ctx();const t=ac.currentTime,src=ac.createBufferSource(),g=ac.createGain(),lp=ac.createBiquadFilter();src.buffer=pluck(m);lp.type='lowpass';lp.frequency.value=4200;g.gain.value=.9 * volume;src.connect(lp);lp.connect(g);g.connect(ac.destination);src.start(t)}catch(e){}}
 addEventListener('pointerdown',unlock,{once:true});
-/* после блокировки экрана iPhone может оставить звук немым — собираем его заново по первому нажатию */
-let stale=false;
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&ac&&matchMedia('(pointer: coarse)').matches)stale=true});
-document.addEventListener('click',()=>{if(!stale)return;stale=false;ac.close().catch(()=>{});ac=null;unlocked=false},true);
+/* после блокировки экрана iPhone может оставить звук немым: закрываем его при уходе в фон, новый создаёт нажатие */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden||!ac||!phone)return;stale=true;ac.close().catch(()=>{});ac=null;unlocked=false});
+document.addEventListener('click',()=>{stale=false},true);
 
 /* строим гриф */
 let h='<div class="wood"></div>';

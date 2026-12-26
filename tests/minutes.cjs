@@ -130,12 +130,24 @@ test('В дневник попадает только сыгранное вре�
       Object.defineProperty(document, 'hidden', {value:v, configurable:true});
       document.dispatchEvent(new Event('visibilitychange'));
     }, hidden);
+    // Как на iPhone: звук живёт, только если контекст создан или разбужен внутри нажатия, а прежние закрыты до этого.
+    await a.page.evaluate(() => {
+      const Real = window.AudioContext, active = () => navigator.userActivation.isActive;
+      window.made = [];
+      window.AudioContext = class extends Real {
+        constructor() { super(); this.byTap = active(); this.alone = made.every(c => c.shut); made.push(this); }
+        close() { this.shut = true; return super.close(); }
+        resume() { if (!active()) window.badResume = true; return super.resume(); }
+      };
+      resetAudio();
+    });
     const lock = async () => { await a.page.evaluate(() => { window.old = ac; }); await hide(true); await hide(false); };
-    const sounding = () => a.page.waitForFunction(() => S.run && !S.cd && ac && ac !== window.old && ac.state === 'running' && M.bus);
+    const sounding = () => a.page.waitForFunction(() => S.run && !S.cd && ac && ac !== window.old && ac.state === 'running' && M.bus && ac.byTap && ac.alone && !window.badResume);
     await play(a.page);
     await lock();
     assert.equal(await a.page.evaluate(() => S.run), false);
     assert.match(await a.page.textContent('#p-step'), /Продолжить/);
+    assert.equal(await a.page.locator('#p-reload').isVisible(), true);
     await a.page.click('#p-go');
     await sounding();
     await a.page.click('#p-x');
@@ -159,6 +171,37 @@ test('В дневник попадает только сыгранное вре�
     await sounding();
     assert.equal(await a.page.evaluate(() => S.i), 2);
     await a.page.click('#p-x');
+    // Уход в фон закрывает звук сразу, сигнал отдыха не создаёт новый без нажатия.
+    await a.page.click('#go');
+    await a.page.waitForFunction(() => S.run && !S.cd && ac);
+    await hide(true);
+    assert.deepEqual(await a.page.evaluate(() => [ac, made.every(c => c.shut)]), [null, true]);
+    await a.page.evaluate(() => chime());
+    assert.equal(await a.page.evaluate(() => ac), null);
+    await hide(false);
+    assert.equal(await a.page.locator('#p-reload').isVisible(), true);
+    // Браузер не сообщил об уходе в фон: сон виден по разрыву таймера.
+    await a.page.click('#p-go');
+    await a.page.waitForFunction(() => S.run && !S.cd && ac);
+    await a.page.evaluate(() => { heartbeat -= 60000; });
+    await a.page.waitForFunction(() => !S.run && ac === null);
+    await a.page.click('#p-go');
+    await sounding();
+    // Контекст застыл при включённом экране: просим нажать, сами ничего не пересобираем.
+    await a.page.evaluate(() => { window.count = made.length; ac.suspend(); });
+    await a.page.waitForFunction(() => S.audioBlocked && !S.run);
+    assert.equal(await a.page.evaluate(() => made.length === count && !window.badResume), true);
+    await a.page.click('#p-go');
+    await sounding();
+    await a.page.click('#p-x');
+    // Запасная кнопка перезагружает страницу, место и минуты остаются.
+    await a.page.click('#go');
+    await a.page.waitForFunction(() => S.run && !S.cd && S.left < S.total);
+    await lock();
+    const before = await a.page.evaluate(() => { keep(); return [S.i, Math.round(S.left), readData('pending').acc]; });
+    await a.page.click('#p-reload');
+    await a.page.waitForFunction(() => typeof diaryLive !== 'undefined' && !S);
+    assert.deepEqual(await a.page.evaluate(() => { const r = getResume(); return [r.i, Math.round(r.left), readData('pending').acc]; }), before);
     // Метроном на главной.
     await a.page.click('#metro-go');
     await lock();

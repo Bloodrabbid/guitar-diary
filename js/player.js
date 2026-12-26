@@ -88,6 +88,8 @@ function setPhase(phase) {
   const seconds = (work ? workOf(S, S.i) : restOf(S, S.i)) * 60;
   S.left = S.total = FAST && seconds ? (work ? 4 : 2) : seconds;
 }
+// На отдыхе плеер уже показывает следующее упражнение.
+const shownSlot = () => S.phase === 'rest' ? S.i + 1 : S.i;
 const pickMode = $('pick-mode');
 const legatoToggle = $('o-legato');
 function configurePicking(ex, at) {
@@ -102,7 +104,7 @@ function configurePicking(ex, at) {
   }
   S.pickKey = S.legato ? 'pick-mode' : 'note-pick-mode';
   const restored = at?.legato === S.legato && at.pickMode;
-  pickMode.value = restored || S.slots[S.i].picks || store.get(S.pickKey);
+  pickMode.value = restored || S.slots[shownSlot()].picks || store.get(S.pickKey);
   if (!pickMode.value) pickMode.value = S.legato ? 'auto' : '1';
   $('legato-option').hidden = pickMode.value === 'original' && !ex.legatoRequired;
 }
@@ -110,7 +112,7 @@ function preparePicks() {
   S.picks = [0,1,2,3].map(cycle => pickingPlan(S.exercise, S.begin, S.end, pickMode.value, cycle, S.legato));
 }
 function renderEx(at) {
-  const current = S.slots[S.i], raw = EX[current.id-1];
+  const current = S.slots[shownSlot()], raw = EX[current.id-1];
   const full = exerciseFor(current);
   // Треугольник и квадрат целиком за раз не пройти: продолжаем с прошлого места.
   if (S.program != null && current.picks === 'auto' && at?.index == null) at = {...at, ...programSpot(current)};
@@ -132,7 +134,7 @@ function renderEx(at) {
   preparePicks();
   S.cycle = Number.isInteger(at?.cycle) && at.cycle >= 0 && at.cycle < 4 ? at.cycle : 0;
   S.hit = clamp(at?.hit || 0, 0, Math.max(0, (S.picks[S.cycle]?.[S.index].hits || 1) - 1));
-  $('p-count').textContent = S.training ? 'Тренировка' : S.plan ? (S.course ? 'Курс' : 'Свой план') + ' · ' + (S.i+1) + ' из ' + S.ids.length : 'Свободная практика';
+  $('p-count').textContent = S.training ? 'Тренировка' : S.plan ? (S.phase === 'rest' ? 'Дальше' : S.course ? 'Курс' : 'Свой план') + ' · ' + (shownSlot()+1) + ' из ' + S.ids.length : 'Свободная практика';
   if (S.training) trainingSelect.value = S.i;
   $('p-name').textContent = e.t;
   $('p-goal').textContent = e.hold || !picking ? e.g :
@@ -174,7 +176,7 @@ function renderEx(at) {
   drawTimer();
 }
 function showStep(idx, hit = S.hit, cycle = S.cycle) {
-  if (!S?.exercise || S.phase !== 'work') return;
+  if (!S?.exercise) return;
   S.index = idx;
   S.hit = hit;
   S.cycle = cycle;
@@ -330,13 +332,13 @@ function keep() {
     if (!S.plan) return;
     saveProgram();
   }
-  const rest = S.phase === 'rest', i = rest ? S.i+1 : S.i;
+  const rest = S.phase === 'rest', i = shownSlot();
   const data = {
     d:new Date().toDateString(), ids:S.ids, vars:S.vars, course:S.course, i, bpm:M.bpm, work:S.work, rest:S.rest,
-    left:rest ? 0 : Math.ceil(S.left), index:rest ? 0 : S.index,
-    pickMode:pickMode.value, legato:S.legato, cycle:rest ? 0 : S.cycle, hit:rest ? 0 : S.hit,
+    left:rest ? 0 : Math.ceil(S.left), index:S.index,
+    pickMode:pickMode.value, legato:S.legato, cycle:S.cycle, hit:S.hit,
     program:S.program, extra:S.slots.map(({work, rest, picks}) => ({work, rest, picks})),
-    begin:rest ? undefined : S.begin, end:rest ? undefined : S.end
+    begin:S.begin, end:S.end
   };
   if (S.training) {
     if (S.played > 0 && !S.complete) store.set('training', JSON.stringify({...data,t:S.at,played:S.played,elapsed:S.elapsed,acc:S.acc}));
@@ -352,7 +354,9 @@ function advance(skip) {
   }
   if (S.phase === 'work' && !skip && S.rest) {
     setPhase('rest');
-    $('p-step').textContent = 'Дальше · ' + slotName(S.ids,S.vars,S.i+1);
+    renderEx();
+    $('p-step').textContent = 'Начнёшь отсюда: ' + $('p-step').textContent +
+      (pickMode.value === 'original' ? '' : ' · удары: ' + pickMode.selectedOptions[0].textContent.toLowerCase());
     $('legato-option').hidden = $('loop').hidden = $('p-vars').hidden = $('round-options').hidden = $('p-picking').hidden = true;
     $('p-diag').inert = true;
     $('position').disabled = $('step-back').disabled = $('step-forward').disabled = true;
@@ -441,7 +445,21 @@ window.addEventListener('pagehide', keep);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     // На отдыхе таймер идёт дальше: телефон можно отложить.
-    if (phone && S?.run && S.phase === 'work') { tickPlayer(); if (S.run) pauseAfterSleep(); }
-    keep();
-  } else screenLock();
+    fallAsleep();
+  } else {
+    heartbeat = Date.now();
+    screenLock();
+  }
 });
+function fallAsleep() {
+  if (phone && S?.run && S.phase === 'work') { tickPlayer(); if (S.run) pauseAfterSleep(); }
+  keep();
+  dropAudio();
+}
+// Браузер может не сообщить об уходе в фон. Тогда сон виден по разрыву в секундном таймере.
+setInterval(() => {
+  const gap = Date.now() - heartbeat;
+  heartbeat = Date.now();
+  if (phone && gap > SLEEP_GAP * 1000 && !document.hidden && !staleAudio) fallAsleep();
+}, 1000);
+$('p-reload').onclick = () => { keep(); location.reload(); };

@@ -59,6 +59,19 @@ test('Программа: четыре занятия, удары по круг�
   await page.evaluate(() => { S.left = .01; });
   await page.clock.runFor(4000);
   assert.deepEqual(await page.evaluate(() => [S.phase, S.total]), ['rest', 300]);
+  // На отдыхе виден гриф следующего упражнения. Выход в это время не теряет его место и удары.
+  assert.equal(await page.innerText('#p-name'), 'Пентатоника, паттерн 1');
+  assert.match(await page.innerText('#p-count'), /дальше · 5 из 10/i);
+  assert.match(await page.innerText('#p-step'), /^Начнёшь отсюда: 6-я струна · 5-й лад · палец 1/);
+  assert.equal(await page.evaluate(() => S.i + ' ' + S.exercise.n), '3 16');
+  await page.click('#p-next');
+  assert.deepEqual(await page.evaluate(() => [S.i, S.phase, S.exercise.n]), [4, 'work', 16]);
+  await page.evaluate(() => { const p = readData('program', null); p.spots['4-1'] = {index:44, cycle:0}; store.set('program', JSON.stringify(p)); S.left = .01; });
+  await page.clock.runFor(4000);
+  assert.deepEqual(await page.evaluate(() => [S.phase, S.exercise.n, S.index, S.picks[0][S.index].level]), ['rest', 4, 44, 2]);
+  await page.click('#p-x');
+  await page.click('#go');
+  assert.deepEqual(await page.evaluate(() => [S.i, S.phase, S.index, pickMode.value]), [5, 'work', 44, 'auto']);
   await page.click('#p-x');
 
   // День пропущен: следующее занятие идёт по порядку, со второго блока.

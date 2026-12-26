@@ -73,7 +73,7 @@ async function verifyStudio(browser, url) {
     check(await text('step-number') === step, 'Восстановление позиции');
     check(await text('pick-count') === hand, 'Восстановление счёта медиатора');
     await t.waitForFunction(() => document.getElementById('p-phase').textContent === 'Отдых');
-    check((await text('p-step')).includes('одной струне'), 'Подсказка на отдыхе');
+    check((await text('p-name')).includes('одной струне') && (await text('p-step')).startsWith('Начнёшь отсюда'), 'Подсказка на отдыхе');
     // Имитируем потерю аудиоконтекста во время перерыва между упражнениями.
     await t.evaluate(async () => {
       const previous = ac;
