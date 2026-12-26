@@ -74,7 +74,7 @@ function pickingPlan(ex, begin, end, mode, cycle, legato = false) {
     let after = i + 1;
     while (after <= end && !pickGroupStart(ex, after)) after++;
     const pass = cycle * passes + pickPass(ex, i) - firstPass;
-    const level = mode === 'auto' ? 1 + pass % 4 : Number(mode);
+    const level = mode === 'auto' ? 1 + pass % 4 : mode === 'low' ? 1 + pass % 2 : mode === 'high' ? 3 + pass % 2 : Number(mode);
     const dir = pickDirection(ex, i, pass);
     if (!legato && !ex.legatoRequired) {
       for (let j = i; j < after; j++) notes[j] = {dir, level, done:0, hits:level};

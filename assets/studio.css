@@ -633,3 +633,8 @@ select{cursor:pointer}
 }
 
 @media(max-width:480px){.week{font-size:13px}.week tr>:first-child{font-size:12px;width:28%}.week thead th{font-size:11px}}
+
+.plan li[data-break]::after{content:attr(data-break);display:block;margin:10px 0;padding:8px;text-align:center;font-size:14px;color:var(--mut);border:1px dashed var(--line);border-radius:12px}
+.fld[hidden]{display:none}
+.duration .picks{display:none;font-style:normal}
+@media(max-width:700px){.duration .picks{display:inline}}

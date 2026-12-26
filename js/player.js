@@ -56,12 +56,7 @@ function changeTrainingExercise(index) {
 trainingSelect.onchange = () => changeTrainingExercise(+trainingSelect.value);
 function startPlan(resume = null, from = P.from) {
   archiveStale();
-  const p = resume ? {
-    slots:resume.ids.map((id,i) => slot(id, resume.vars?.[i])),
-    work:resume.work ?? (resume.course ? 8 : P.custom.work),
-    rest:resume.rest ?? (resume.course ? 2 : P.custom.rest),
-    bpm:resume.bpm || pending()?.bpm || plan().bpm
-  } : plan();
+  const p = resume ? {...resumePlan(resume), bpm:resume.bpm || pending()?.bpm || plan().bpm} : plan();
   startSession(p, resume ? resume.course : P.auto, resume || {i:from}, true);
 }
 function startSession(p, course, at, isPlan) {
@@ -90,7 +85,7 @@ function setPhase(phase) {
   S.phase = phase;
   S.cd = 0;
   const work = phase === 'work';
-  const seconds = (work ? S.work : S.rest) * 60;
+  const seconds = (work ? workOf(S, S.i) : restOf(S, S.i)) * 60;
   S.left = S.total = FAST && seconds ? (work ? 4 : 2) : seconds;
 }
 const pickMode = $('pick-mode');
@@ -107,7 +102,7 @@ function configurePicking(ex, at) {
   }
   S.pickKey = S.legato ? 'pick-mode' : 'note-pick-mode';
   const restored = at?.legato === S.legato && at.pickMode;
-  pickMode.value = restored || store.get(S.pickKey);
+  pickMode.value = restored || S.slots[S.i].picks || store.get(S.pickKey);
   if (!pickMode.value) pickMode.value = S.legato ? 'auto' : '1';
   $('legato-option').hidden = pickMode.value === 'original' && !ex.legatoRequired;
 }
@@ -117,6 +112,8 @@ function preparePicks() {
 function renderEx(at) {
   const current = S.slots[S.i], raw = EX[current.id-1];
   const full = exerciseFor(current);
+  // Треугольник и квадрат целиком за раз не пройти: продолжаем с прошлого места.
+  if (S.program != null && current.picks === 'auto' && at?.index == null) at = {...at, ...programSpot(current)};
   configurePicking(full, at);
   const picking = pickMode.value !== 'original';
   $('p-picking').hidden = false;
@@ -162,7 +159,7 @@ function renderEx(at) {
     picking && rightHand(e) ? 'Медиатор задевает соседнюю струну при возврате. Возвращай кисть свободно, над струной.' : e.w);
   $('p-q').textContent = e.q || '';
   $('p-q').hidden = !e.q;
-  $('p-next').hidden = !S.training && (S.i === S.ids.length-1 || S.course);
+  $('p-next').hidden = !S.training && S.i === S.ids.length-1;
   $('b-dn').hidden = $('b-up').hidden = S.course;
   $('p-bpm').readOnly = S.course;
   tempoDisplay($('p-bpm'), M.bpm);
@@ -220,7 +217,8 @@ legatoToggle.onchange = () => {
 };
 pickMode.onchange = () => {
   const original = !S.picks[0];
-  store.set(S.pickKey, pickMode.value);
+  if (S.slots[S.i].picks) S.slots[S.i] = {...S.slots[S.i], picks:pickMode.value};
+  else store.set(S.pickKey, pickMode.value);
   const resize = [13,14].includes(S.exercise.n) && original !== (pickMode.value === 'original');
   const index = resize ? (original ? Math.floor(S.index / 4) : S.index * 4) : S.index;
   renderEx(resize ? {index} : {index, begin:S.begin, end:S.end, cycle:S.cycle});
@@ -275,7 +273,7 @@ function drawTimer() {
   $('p-ringbox').classList.toggle('rest',rest);
   $('p-phase').textContent = S.cd > 0 ? 'Приготовься' : rest ? 'Отдых' : !S.run && S.started ? 'Пауза' : S.training ? 'Упражнение' : 'Работа';
   const cue = S.audioBlocked ? 'Браузер приостановил звук. Нажми «Вернуть звук», чтобы продолжить.' :
-    rest ? 'Расслабь кисти' : !prefs.sound ? 'Звук выключен в настройках' :
+    rest ? (S.total >= 180 ? 'Перерыв: отложи гитару, встань, разомни кисти' : 'Расслабь кисти') : !prefs.sound ? 'Звук выключен в настройках' :
     S.run ? CUES[Math.floor((S.training ? S.elapsed : S.total - S.left) / 45) % CUES.length] : 'Пробел — играть или поставить на паузу';
   if ($('p-cue').textContent !== cue) $('p-cue').textContent = cue;
   const btn = $('p-go'), label = S.run ? 'Пауза' : S.audioBlocked ? 'Вернуть звук' : S.started ? 'Продолжить' : 'Старт';
@@ -318,17 +316,26 @@ function setRun(on) {
   }
   drawTimer();
 }
+// Номер занятия засчитываем после минуты игры, место в длинных упражнениях — на начало фигуры.
+function saveProgram() {
+  if (!S.plan || S.program == null || S.phase !== 'work' || !(S.i > 0 || S.total - S.left >= Math.min(60, S.total / 2))) return;
+  const s = S.slots[S.i], spots = {...readData('program', null)?.spots};
+  if (s.picks === 'auto') spots[spotKey(s)] = {index:S.index - S.index % 4, cycle:S.cycle};
+  store.set('program', JSON.stringify({n:S.program, d:new Date().toDateString(), spots}));
+}
 function keep() {
   if (!S?.exercise || S.manual) return;
   if (!S.training) {
     store.set('pending', Object.keys(S.acc).length ? JSON.stringify({t:S.at,acc:S.acc,bpm:M.bpm}) : '');
     if (!S.plan) return;
+    saveProgram();
   }
   const rest = S.phase === 'rest', i = rest ? S.i+1 : S.i;
   const data = {
     d:new Date().toDateString(), ids:S.ids, vars:S.vars, course:S.course, i, bpm:M.bpm, work:S.work, rest:S.rest,
     left:rest ? 0 : Math.ceil(S.left), index:rest ? 0 : S.index,
     pickMode:pickMode.value, legato:S.legato, cycle:rest ? 0 : S.cycle, hit:rest ? 0 : S.hit,
+    program:S.program, extra:S.slots.map(({work, rest, picks}) => ({work, rest, picks})),
     begin:rest ? undefined : S.begin, end:rest ? undefined : S.end
   };
   if (S.training) {
@@ -337,6 +344,7 @@ function keep() {
 }
 function advance(skip) {
   stopClock();
+  saveProgram();
   if (!skip) chime();
   if (S.i >= S.ids.length-1) {
     S.complete = true;

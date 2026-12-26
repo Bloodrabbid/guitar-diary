@@ -9,10 +9,38 @@ const exerciseFor = ({id, variant}) => {
 };
 const slotName = (ids, vars, i) => exerciseFor(slot(ids[i], vars?.[i])).t;
 const week1 = () => !last || last.summary.days < 7;
-function courseSlots() {
-  // Урок 3: упражнения 1–8 без pull-off и первый паттерн пентатоники и трезвучия.
-  const ids = week1() ? [1, 2, 3, 4, 4] : [1, 2, 3, 4, 4, 5, 7, 8, 16, 17];
-  return ids.map((id, i) => slot(id, id === 4 ? Number(ids[i - 1] === id) : id >= 16 ? 0 : null));
+// Программа на 90 минут по заданию урока 3: упражнения 1–8 без pull-off, пентатоника, трезвучия.
+// Два блока с перерывом. Блоки меняются местами через занятие: если закончить раньше, пропуск не копится в одних и тех же упражнениях.
+const BLOCKS = [
+  [{id:3, work:9, picks:'pair'}, {id:1, work:9, picks:'pair'}, {id:2, work:5, picks:'pair'}, {id:4, variant:0, work:13, picks:'auto'}],
+  [{id:16, variant:0, work:6, picks:'pair'}, {id:4, variant:1, work:13, picks:'auto'}, {id:5, work:4, picks:'1'},
+    {id:7, work:4, picks:'1'}, {id:8, work:4, picks:'1'}, {id:17, variant:0, work:10, picks:'1'}]
+];
+const BREAK = 5;
+// Номер занятия растёт, только если в прошлый раз играли: пропущенный день ничего не сдвигает.
+function programNumber() {
+  const p = readData('program', null);
+  return !Number.isInteger(p?.n) ? 0 : p.d === new Date().toDateString() ? p.n : p.n + 1;
+}
+const spotKey = s => s.id + '-' + (s.variant ?? 0);
+const programSpot = s => readData('program', null)?.spots?.[spotKey(s)] || null;
+function programSlots(n) {
+  const picks = Math.floor(n / 2) % 2 ? 'high' : 'low';
+  const [first, second] = n % 2 ? [BLOCKS[1], BLOCKS[0]] : BLOCKS;
+  return [...first, ...second].map((s, i) => ({...s, variant:s.variant ?? null,
+    picks:s.picks === 'pair' ? picks : s.picks, ...(i === first.length - 1 ? {rest:BREAK} : {})}));
+}
+const PICKS_TEXT = {low:'1 и 2 удара', high:'3 и 4 удара'};
+function slotNote(s) {
+  if (PICKS_TEXT[s.picks]) return PICKS_TEXT[s.picks];
+  if (s.picks !== 'auto') return '';
+  const all = exerciseFor(s).seq, next = all.findIndex(st => st[7] > 1);
+  // Без смещения играется только первый круг, и счёт ударов идёт иначе.
+  const seq = next > 0 && store.get('shift') === '0' ? all.slice(0, next) : all;
+  const at = programSpot(s), pair = Math.floor(clamp(at?.index || 0, 0, seq.length - 1) / 40);
+  const strings = [...new Set(seq.slice(pair * 40, pair * 40 + 40).map(st => st[0]))].sort((a, b) => b - a).join('–');
+  const level = 1 + ((at?.cycle || 0) * Math.ceil(seq.length / 40) + pair) % 4;
+  return `со струн ${strings}, ${level} ${plural(level, 'удар', 'удара', 'ударов')}`;
 }
 const choices = EX.flatMap(e => e.vars ? e.vars.map((_, i) => slot(e.n, i)) : [slot(e.n)]);
 const legacy = readData('plan', []);
@@ -30,9 +58,17 @@ const P = {
   },
   from: 0
 };
-const coursePlan = () => ({slots: courseSlots(), work: 8, rest: 2, bpm: bpmValue(targetBpm())});
+function coursePlan() {
+  const bpm = bpmValue(targetBpm());
+  if (week1()) return {slots:[1, 2, 3, 4, 4].map((id, i) => slot(id, id === 4 ? i - 3 : null)), work:8, rest:2, bpm};
+  const program = programNumber();
+  return {slots:programSlots(program), work:8, rest:1, bpm, program};
+}
 const plan = () => P.auto ? coursePlan() : P.custom;
-const duration = (p, from = 0) => (p.slots.length - from) * p.work + Math.max(0, p.slots.length - from - 1) * p.rest;
+const workOf = (p, i) => p.slots[i].work ?? p.work;
+const restOf = (p, i) => p.slots[i].rest ?? p.rest;
+const playTime = (p, from = 0) => p.slots.reduce((sum, _, i) => i < from ? sum : sum + workOf(p, i), 0);
+const duration = (p, from = 0) => playTime(p, from) + p.slots.reduce((sum, _, i) => i < from || i === p.slots.length - 1 ? sum : sum + restOf(p, i), 0);
 const pending = () => readData('pending', null);
 // Минуты относятся к тому дню, когда их играли. Занятие через полночь не разрываем:
 // три часа после последней сыгранной ноты оно считается тем же самым.
@@ -50,23 +86,30 @@ function getResume() {
   return o && o.d === new Date().toDateString() && Array.isArray(o.ids) && o.i >= 0 && o.i < o.ids.length &&
     o.ids.every((id, i) => validSlot(slot(id, o.vars?.[i]))) ? o : null;
 }
+// Прерванное занятие собираем с теми же минутами, ударами и перерывами.
+const resumePlan = o => ({
+  slots:o.ids.map((id, i) => ({...slot(id, o.vars?.[i]), ...o.extra?.[i]})),
+  work:o.work ?? (o.course ? 8 : P.custom.work), rest:o.rest ?? (o.course ? 2 : P.custom.rest), program:o.program
+});
 function renderHero() {
   const training = savedTraining();
   $('train-resume').hidden = !training;
   $('train-resume').textContent = training ? mmss(Math.floor(training.played)) : '';
   const pp = plan(), rs = getResume(), from = rs?.i ?? P.from;
   const n = (rs?.ids.length ?? pp.slots.length) - from;
-  const work = rs?.work ?? pp.work, rest = rs?.rest ?? pp.rest;
-  const minutes = rs ? (n - 1) * (work + rest) + (rs.left ? Math.ceil(rs.left / 60) : work) : duration(pp, from);
+  const active = rs ? resumePlan(rs) : pp;
+  const minutes = duration(active, from) + (rs?.left ? Math.ceil(rs.left / 60) - workOf(active, from) : 0);
   $('today-date').textContent = new Date().toLocaleDateString('ru-RU', {weekday:'long', day:'numeric', month:'long'});
   $('h-count').textContent = n + ' ' + plural(n, 'упражнение', 'упражнения', 'упражнений');
   $('h-duration').textContent = minutes + ' мин';
   $('h-tempo').textContent = (rs?.bpm || pp.bpm) + ' BPM';
   $('go-t').textContent = rs ? 'Продолжить' : 'Начать занятие';
   $('restart').hidden = !rs && !from;
-  $('resume-note').hidden = !rs && !from;
+  const guided = pp.program != null && !rs && !from;
+  $('resume-note').hidden = !rs && !from && !guided;
   $('resume-note').textContent = rs
     ? slotName(rs.ids, rs.vars, rs.i) + (rs.left ? ' · осталось ' + mmss(rs.left) : '')
+    : guided ? `Тяжело начать? Сыграй только первое: ${exerciseFor(pp.slots[0]).t}, ${workOf(pp, 0)} мин. Дальше всё включится само.`
     : 'Начало с ' + (from + 1) + '-го упражнения';
   const pm = accMin(pending()?.acc);
   $('pend').hidden = !pm;
@@ -80,15 +123,17 @@ function renderHero() {
 function renderPlan() {
   const pp = plan();
   if (P.from >= pp.slots.length) P.from = 0;
-  $('plan-tag').textContent = P.auto ? 'Режим курса' : 'Свой план';
-  $('plan-total').textContent = pp.work + ' мин игры' + (pp.slots.length > 1 && pp.rest ? ' · ' + pp.rest + ' мин отдыха' : '');
+  $('plan-tag').textContent = !P.auto ? 'Свой план' : pp.program == null ? 'Режим курса' : 'Занятие ' + (pp.program + 1);
+  $('plan-total').textContent = pp.program == null ? pp.work + ' мин игры' + (pp.slots.length > 1 && pp.rest ? ' · ' + pp.rest + ' мин отдыха' : '') :
+    `${playTime(pp)} мин игры · ${duration(pp) - playTime(pp)} мин отдыха`;
   $('plan').replaceChildren(...pp.slots.map((s, i) => {
     const e = exerciseFor(s), li = document.createElement('li'), b = document.createElement('button');
-    const sub = e.k || e.g;
+    const note = pp.program != null ? slotNote(s) : '', sub = note || e.k || e.g;
+    if (s.rest && i < pp.slots.length - 1) li.dataset.break = 'Перерыв ' + s.rest + ' мин';
     b.innerHTML = `<span class="index">${padded(i+1)}</span>
       <span class="mini diag">${diagram(e, null, false)}</span>
       <span class="row-title"><b>${e.t}</b><small>${sub.charAt(0).toUpperCase() + sub.slice(1)}</small></span>
-      <span class="duration">${pp.work} мин</span><span class="play">${icon('play')}</span>`;
+      <span class="duration">${workOf(pp, i)} мин${note ? `<i class="picks"> · ${note}</i>` : ''}</span><span class="play">${icon('play')}</span>`;
     b.title = 'Разобрать отдельно · ' + e.t;
     b.setAttribute('aria-label', b.title);
     b.addEventListener('click', () => startSolo(s));
@@ -156,8 +201,10 @@ function renderEditor(from = 0) {
   const auto = $('auto').checked, p = editing();
   $('custom-controls').hidden = auto;
   $('set-work').disabled = $('set-rest').disabled = auto;
+  $('set-work').parentElement.hidden = $('set-rest').parentElement.hidden = auto && p.program != null;
   $('auto-note').textContent = auto
-    ? (week1() ? 'Первая неделя. ' : '') + 'Порядок и интервалы задаёт курс. Темп дня фиксируется при старте. Для своего плана выключи режим курса.'
+    ? p.program != null ? 'Программа на ' + duration(p) + ' минут. Порядок, время, удары и перерывы заданы, место в треугольнике и квадрате сайт помнит. Темп дня фиксируется при старте.'
+    : (week1() ? 'Первая неделя. ' : '') + 'Порядок и интервалы задаёт курс. Темп дня фиксируется при старте. Для своего плана выключи режим курса.'
     : 'Меняй порядок, добавляй повторы и сохраняй свои планы в этом браузере.';
   for (const [key, field] of [['work','set-work'], ['rest','set-rest'], ['bpm','set-tempo']]) {
     $(field).value = p[key];

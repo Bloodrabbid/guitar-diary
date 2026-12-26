@@ -61,7 +61,7 @@ async function verifyStudio(browser, url) {
     check(await t.locator('#plan li').count() === 5 && await text('h-duration') === '48 мин', 'Первая неделя');
     check((await text('plan')).includes('Треугольник') && (await text('plan')).includes('Квадрат'), 'Два захода № 4');
     await click('go');
-    check(await el('p-bpm').isEditable() === false && await el('p-next').isHidden(), 'Ограничения курса');
+    check(await el('p-bpm').isEditable() === false && await el('p-next').isVisible(), 'Ограничения курса');
     await t.waitForFunction(() => document.getElementById('p-time').textContent === '0:03');
     await click('p-go');
     const step = await text('step-number');
@@ -94,7 +94,7 @@ async function verifyStudio(browser, url) {
     days = 7;
     await t.reload();
     await t.locator('#plan li').nth(9).waitFor();
-    check(await text('h-duration') === '98 мин', 'После первой недели');
+    check(await text('h-duration') === '90 мин', 'После первой недели');
     await click('manual');
     check(await el('d-save').isDisabled(), 'Отключение записи с ускоренным таймером');
     await click('d-drop');
