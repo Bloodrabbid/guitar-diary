@@ -135,3 +135,15 @@ test('Трезвучия: интервалы, имена нот, сдвиг на
   const notes = pickingPlan({...ex, ...both}, 0, 95, '1', 0);
   assert.ok(notes.every((x, i) => x.dir === (i % 6 < 3 ? -1 : 1)));
 });
+
+test('Хроматика и змейка начинаются с 3-го лада, первые лады — последними кругами', () => {
+  const order = ex => [...new Set(Array.from(ex.seq, s => s[7]))].map(r => Math.min(...ex.seq.filter(s => s[7] === r).map(s => s[1])));
+  assert.deepEqual(order(EX[0]), [3, 4, 5, 6, 7, 8, 9, 2, 1]);
+  assert.deepEqual(order(EX[1]), [3, 3, 3, 3, 3, 3]);
+  assert.deepEqual(order(EX[2]), [3, 4, 5, 6, 7, 8, 2, 1]);
+  // Удары по кругу меняются с каждым кругом, а не с номером лада.
+  for (const ex of [EX[0], EX[2]]) {
+    const plan = pickingPlan(ex, 0, ex.seq.length - 1, 'low', 0);
+    assert.ok(ex.seq.every((s, i) => plan[i].level === 1 + (s[7] - 1) % 2));
+  }
+});
