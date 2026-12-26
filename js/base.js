@@ -25,6 +25,11 @@ const store = {
 };
 const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? b : c;
 
+// Поздний вечер переходит за полночь: до 5 утра день ещё вчерашний, как и занятие.
+const NIGHT = 5 * 3600e3;
+const dayOf = (t = Date.now()) => new Date(new Date(t).getTime() - NIGHT);
+const dayStamp = t => dayOf(t).toDateString();
+
 function readData(key, fallback) {
   try { return JSON.parse(store.get(key)) ?? fallback; }
   catch { return fallback; }

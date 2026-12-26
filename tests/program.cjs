@@ -101,5 +101,27 @@ test('Программа: четыре занятия, удары по круг�
   assert.deepEqual(await page.evaluate(() => [...new Set(S.picks[0].map(p => p.level))]), [3, 4]);
   for (let i = 0; i < 3; i++) await page.click('#p-next');
   assert.deepEqual(await page.evaluate(() => [S.index, S.cycle]), [84, 1]);
+  await page.click('#p-x');
+
+  // Игра через полночь остаётся во вчерашнем дне, следующее занятие начинается утром.
+  const at = async (day, hour) => { await page.clock.setSystemTime(new Date(2027, 0, day, hour, 20)); await page.goto(url); await page.waitForFunction('diaryLive'); };
+  const shown = () => page.evaluate(() => [todayKey(), dayKeyOf(Date.now()), plan().program, !!getResume()]);
+  await page.evaluate(() => { store.set('resume', ''); store.set('program', JSON.stringify({n:5, d:'раньше', spots:{}})); });
+  await at(20, 23);
+  assert.deepEqual(await shown(), ['1|20', '1|20', 6, false]);
+  await page.click('#go');
+  await page.click('#p-next');
+  await page.click('#p-x');
+  await at(21, 0);
+  assert.deepEqual(await shown(), ['1|20', '1|20', 6, true]);
+  assert.match(await page.innerText('#today-date'), /20 января/i);
+  await at(21, 4);
+  assert.deepEqual(await shown(), ['1|20', '1|20', 6, true]);
+  await at(21, 6);
+  assert.deepEqual(await shown(), ['1|21', '1|21', 7, false]);
+  // Запись старой версии: занятие за полночь считалось новым днём, номер не должен застрять.
+  await page.evaluate(() => store.set('program', JSON.stringify({n:0, d:new Date().toDateString(), spots:{}})));
+  await at(21, 18);
+  assert.equal((await shown())[2], 1);
   assert.deepEqual(errors, []);
 });

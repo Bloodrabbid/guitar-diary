@@ -61,7 +61,7 @@ function renderDrafts() {
     const button = document.createElement('button');
     const total = Object.values(draft.minutes).reduce((a, b) => a+b, 0);
     const label = document.createElement('span'), action = document.createElement('b');
-    label.textContent = new Date(draft.date).toLocaleDateString('ru-RU') + ' · ' + total + ' мин' +
+    label.textContent = dayOf(draft.date).toLocaleDateString('ru-RU') + ' · ' + total + ' мин' +
       (draft.bpm ? ' · ' + draft.bpm + ' BPM' : '');
     action.textContent = localOnly() ? 'Открыть' : 'В дневник';
     button.append(label, action);

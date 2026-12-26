@@ -2,6 +2,8 @@
 
 // Лишние минуты: старые тренировки, уснувший телефон, потерянный ответ скрипта.
 // Запуск из корня с установленным Playwright. Запросы к таблице перехватываются.
+// День на сайте сменяется в 5 утра.
+const siteDay = (t = Date.now()) => new Date(t - 5 * 3600e3);
 const assert = require('node:assert/strict');
 const {createServer} = require('node:http');
 const {readFile} = require('node:fs/promises');
@@ -60,7 +62,7 @@ test('В дневник попадает только сыгранное вре�
     await page.waitForFunction(() => diaryLive);
     return {page, cells, writes, state, close:() => context.close()};
   }
-  const training = (time, more = {}) => ({d:new Date(time).toDateString(), i:0, bpm:40, played:2400, elapsed:2400, acc:{1:2400}, ...more});
+  const training = (time, more = {}) => ({d:siteDay(time).toDateString(), i:0, bpm:40, played:2400, elapsed:2400, acc:{1:2400}, ...more});
   const play = async page => {
     await page.click('#train');
     if (!await page.evaluate(() => S.run)) await page.click('#p-go');
@@ -79,15 +81,15 @@ test('В дневник попадает только сыгранное вре�
     assert.equal(await a.page.inputValue('#d-list input[data-n="1"]'), '40');
     await a.page.click('#d-save');
     await a.page.waitForSelector('#d-form', {state:'hidden'});
-    assert.equal(a.writes[0].day, new Date(yesterday).getDate());
+    assert.equal(a.writes[0].day, siteDay(yesterday).getDate());
     assert.equal(a.writes[0].minutes['Упр1'], 40);
     assert.equal(await a.page.evaluate(() => localDrafts().length), 0);
     await a.close();
   });
   await t.test('Минуты курса за прошлый день без даты тоже отделяются', async () => {
-    const a = await open({pending:{acc:{1:2400},bpm:40}, resume:{d:new Date(Date.now() - 2*DAY).toDateString()}});
+    const a = await open({pending:{acc:{1:2400},bpm:40}, resume:{d:siteDay(Date.now() - 2*DAY).toDateString()}});
     assert.equal(await a.page.isVisible('#pend'), false);
-    assert.equal(await a.page.evaluate(() => new Date(localDrafts()[0].date).toDateString()), new Date(Date.now() - 2*DAY).toDateString());
+    assert.equal(await a.page.evaluate(() => dayStamp(localDrafts()[0].date)), siteDay(Date.now() - 2*DAY).toDateString());
     await a.close();
   });
   await t.test('Сегодняшняя тренировка продолжается', async () => {
@@ -227,7 +229,7 @@ test('В дневник попадает только сыгранное вре�
     await a.page.click('#d-save');
     await a.page.waitForSelector('#d-form', {state:'hidden'});
     assert.match(await a.page.textContent('#d-sum'), /Записано/);
-    assert.equal(a.cells['Упр1|' + new Date().getDate()], 40);
+    assert.equal(a.cells['Упр1|' + siteDay().getDate()], 40);
     assert.equal(await a.page.evaluate(() => store.get('training')), '');
     await a.close();
   });
@@ -240,7 +242,7 @@ test('В дневник попадает только сыгранное вре�
     a.state.reply = 'ok';
     await a.page.click('#d-save');
     await a.page.waitForSelector('#d-form', {state:'hidden'});
-    assert.equal(a.cells['Упр1|' + new Date().getDate()], 40);
+    assert.equal(a.cells['Упр1|' + siteDay().getDate()], 40);
     await a.close();
   });
 });

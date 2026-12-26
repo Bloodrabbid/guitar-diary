@@ -1,5 +1,7 @@
 'use strict';
 
+// День на сайте сменяется в 5 утра.
+const siteDay = (t = Date.now()) => new Date(t - 5 * 3600e3);
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
@@ -8,7 +10,7 @@ const vm = require('node:vm');
 const {JSDOM} = require('jsdom');
 const read = path => readFileSync(join(__dirname,'..',path), 'utf8');
 const settle = () => new Promise(resolve => setImmediate(resolve));
-const day = new Date().getDate();
+const day = siteDay().getDate();
 const csv = minutes => [
   ',Дата,1,2,3,4,5,6,7,' + day,
   ',BPM,36,38,40,42,44,46,48,53',
@@ -118,7 +120,7 @@ test('Пробная сессия изолирована, потеря сети 
 
 test('Тренировка считает только игру, переключается вручную и хранится отдельно от курса',async()=>{
   const pending=JSON.stringify({acc:{8:60},bpm:60});
-  const resume=JSON.stringify({d:new Date().toDateString(),ids:[1,2],i:1,course:true,left:100});
+  const resume=JSON.stringify({d:siteDay().toDateString(),night:1,ids:[1,2],i:1,course:true,left:100});
   const app=await open(true,{'gd-pending':pending,'gd-resume':resume});
   const {$,run}=app;
   let state;

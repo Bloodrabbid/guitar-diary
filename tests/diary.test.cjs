@@ -1,5 +1,7 @@
 'use strict';
 
+// День на сайте сменяется в 5 утра.
+const siteDay = (t = Date.now()) => new Date(t - 5 * 3600e3);
 const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
@@ -44,7 +46,7 @@ test('Нулевой и запланированный темп не попад�
 
 test('Темп дня учитывает последнюю сыгранную запись', () => {
   const app = diary();
-  const day = new Date().getDate();
+  const day = siteDay().getDate();
   const previous = day === 1 ? 31 : day - 1;
   const before = previous === 1 ? 31 : previous - 1;
   const csv = bpm => `,Дата,${before},${previous},${day}\n,BPM,62,82,${bpm}\n,Гамма,5,,`;
@@ -96,7 +98,7 @@ test('Дни получают даты назад от сегодня, проп�
 });
 
 test('Для записи берётся таблица, где есть сегодняшнее число, даже если раньше выбрали другую', () => {
-  const app = diary(), day = new Date().getDate(), other = n => (day + n - 1) % 31 + 1;
+  const app = diary(), day = siteDay().getDate(), other = n => (day + n - 1) % 31 + 1;
   const table = (d, minutes) => `,Дата,${d}\n,BPM,\n,Гамма,${minutes}`;
   app.store.set('tbl', '1');
   app.read([table(other(3), 5), table(day, '')].join('\n\n'));

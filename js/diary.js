@@ -61,7 +61,7 @@ const savedDiary = testDiary ? null : readData('diary-v1', null);
 let last = savedDiary?.data?.summary && savedDiary.data.cur && savedDiary.data.tabs ? savedDiary.data : null;
 let diaryTime = last ? savedDiary.time : 0;
 let diaryLive = false, loadId = 0;
-const DAY = () => new Date().getDate();
+const DAY = () => dayOf().getDate();
 function activeTable() {
   if (!last) return 1;
   const today = k => !!last.cur[k + '|' + DAY()];
@@ -83,7 +83,7 @@ function prevBpm() {
   }
   return null;
 }
-function tempoOverride() { try { const o = JSON.parse(store.get('bpm')); return o && o.d === new Date().toDateString() ? o.v : null; } catch (e) { return null; } }
+function tempoOverride() { try { const o = JSON.parse(store.get('bpm')); return o && o.d === dayStamp() ? o.v : null; } catch (e) { return null; } }
 const diaryBpm = () => { const tk = todayKey(), p = prevBpm(); return tk && last.cur[tk].bpm ? last.cur[tk].bpm : p ? p + 2 : 50; };
 const targetBpm = () => tempoOverride() || diaryBpm();
 /* ---------- прогресс ---------- */
@@ -108,7 +108,7 @@ function renderCharts() {
 // ближайшую предыдущую дату с таким числом. Таблицы без минут — планы, их пропускаем.
 const isoDay = d => [d.getFullYear(), padded(d.getMonth() + 1), padded(d.getDate())].join('-');
 const shiftDay = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-function dayLog(data, now = new Date()) {
+function dayLog(data, now = dayOf()) {
   const log = new Map(), keys = [];
   for (let t = 1; t <= data.lastTable; t++) {
     const days = data.tabs[t] || [];
@@ -127,7 +127,7 @@ function dayLog(data, now = new Date()) {
   return log;
 }
 // Все дни подряд, с пропусками: так видно, где занятий не было.
-function dayRange(log, now = new Date()) {
+function dayRange(log, now = dayOf()) {
   const first = [...log.keys()].sort()[0], days = [];
   if (!first) return days;
   for (let d = shiftDay(now, 0); isoDay(d) >= first; d = shiftDay(d, -1)) days.unshift({date:d, entry:log.get(isoDay(d)) || null});
@@ -148,13 +148,13 @@ function renderDays() {
   const total = (list, n) => list.reduce((s, d) => s + (d.entry?.ex[last.names[n]] || 0), 0);
   const started = last.names.map((_, n) => n).filter(n => total(days.slice(0, -7), n) > 0);
   const least = started.sort((a, b) => total(recent, a) - total(recent, b))[0];
-  const skipped = recent.filter(d => !d.entry && isoDay(d.date) !== isoDay(new Date())).map(d => d.date.getDate());
+  const skipped = recent.filter(d => !d.entry && isoDay(d.date) !== isoDay(dayOf())).map(d => d.date.getDate());
   $('days-dip').textContent = [
     started.length > 1 ? `Меньше всего за это время: ${EX[least]?.t || last.names[least]}, ${total(recent, least)} мин.` : '',
     skipped.length ? `Без занятий: ${skipped.join(', ')}-е.` : ''
   ].filter(Boolean).join(' ');
   const rows = last.names.map((_, n) => n).filter(n => total(days, n) > 0);
-  const weeks = [], today = isoDay(new Date());
+  const weeks = [], today = isoDay(dayOf());
   for (const d of days) {
     const monday = isoDay(shiftDay(d.date, -((d.date.getDay() + 6) % 7)));
     if (weeks.at(-1)?.monday !== monday) weeks.push({monday, days:[]});

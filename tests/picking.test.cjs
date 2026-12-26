@@ -115,9 +115,13 @@ test('Пентатоника: пять паттернов из нот ля ми�
 });
 
 test('Трезвучия: интервалы, имена нот, сдвиг на 2-й струне и доступная растяжка', () => {
-  const open = {6:40, 5:45, 4:50, 3:55, 2:59, 1:64}, ex = EX[16], [both, maj, min] = ex.vars;
+  const open = {6:40, 5:45, 4:50, 3:55, 2:59, 1:64}, ex = EX[16], [easy, both, maj, min] = ex.vars;
   assert.equal(ex.n, 17);
-  assert.deepEqual(Array.from(ex.vars, v => v.seq.length), [480, 240, 240]);
+  assert.deepEqual(Array.from(ex.vars, v => v.seq.length), [192, 480, 240, 240]);
+  // Лёгкие: тоника на 4-й и 3-й струнах, не шире двух ладов, от узких ладов к широким.
+  assert.deepEqual([...new Set(Array.from(easy.seq, x => x[3]))], [4, 3]);
+  assert.deepEqual([...new Set(Array.from(easy.seq, x => x[6]))], [10, 8, 7, 5]);
+  for (let i = 0; i < easy.seq.length; i += 6) { const f = easy.seq.slice(i, i + 6).map(x => x[1]); assert.ok(Math.max(...f) - Math.min(...f) <= 2); }
   for (const [v, third] of [[maj, 4], [min, 3]]) {
     for (let i = 0; i < v.seq.length; i += 6) {
       const six = v.seq.slice(i, i + 6), pitch = six.map(([s, f]) => open[s] + f), frets = six.map(x => x[1]);

@@ -20,7 +20,7 @@ const BREAK = 5;
 // Номер занятия растёт, только если в прошлый раз играли: пропущенный день ничего не сдвигает.
 function programNumber() {
   const p = readData('program', null);
-  return !Number.isInteger(p?.n) ? 0 : p.d === new Date().toDateString() ? p.n : p.n + 1;
+  return !Number.isInteger(p?.n) ? 0 : p.d === dayStamp() && p.night ? p.n : p.n + 1;
 }
 const spotKey = s => s.id + '-' + (s.variant ?? 0);
 const programSpot = s => readData('program', null)?.spots?.[spotKey(s)] || null;
@@ -73,9 +73,9 @@ const pending = () => readData('pending', null);
 // Минуты относятся к тому дню, когда их играли. Занятие через полночь не разрываем:
 // три часа после последней сыгранной ноты оно считается тем же самым.
 const SAME_SESSION = 3 * 3600e3;
-const playedAt = o => Number(o?.t) || Date.parse(o?.d) || 0;
-const isFresh = t => new Date(t).toDateString() === new Date().toDateString() || Math.abs(Date.now() - t) < SAME_SESSION;
-const dayKeyOf = t => activeTable() + '|' + new Date(t).getDate();
+const playedAt = o => Number(o?.t) || Date.parse(o?.d) + 12 * 3600e3 || 0;
+const isFresh = t => dayStamp(t) === dayStamp() || Math.abs(Date.now() - t) < SAME_SESSION;
+const dayKeyOf = t => activeTable() + '|' + dayOf(t).getDate();
 function savedTraining() {
   const t = readData('training', null);
   return t && choices[t.i] && t.played >= 0 && t.elapsed >= 0 && t.acc ? t : null;
@@ -83,7 +83,7 @@ function savedTraining() {
 const accMin = acc => Object.values(acc || {}).reduce((s, x) => s + Math.round(x / 60), 0);
 function getResume() {
   const o = readData('resume', null);
-  return o && o.d === new Date().toDateString() && Array.isArray(o.ids) && o.i >= 0 && o.i < o.ids.length &&
+  return o && o.d === dayStamp() && o.night && Array.isArray(o.ids) && o.i >= 0 && o.i < o.ids.length &&
     o.ids.every((id, i) => validSlot(slot(id, o.vars?.[i]))) ? o : null;
 }
 // Прерванное занятие собираем с теми же минутами, ударами и перерывами.
@@ -99,7 +99,7 @@ function renderHero() {
   const n = (rs?.ids.length ?? pp.slots.length) - from;
   const active = rs ? resumePlan(rs) : pp;
   const minutes = duration(active, from) + (rs?.left ? Math.ceil(rs.left / 60) - workOf(active, from) : 0);
-  $('today-date').textContent = new Date().toLocaleDateString('ru-RU', {weekday:'long', day:'numeric', month:'long'});
+  $('today-date').textContent = dayOf().toLocaleDateString('ru-RU', {weekday:'long', day:'numeric', month:'long'});
   $('h-count').textContent = n + ' ' + plural(n, 'упражнение', 'упражнения', 'упражнений');
   $('h-duration').textContent = minutes + ' мин';
   $('h-tempo').textContent = (rs?.bpm || pp.bpm) + ' BPM';
@@ -251,7 +251,7 @@ $('plan-form').onsubmit = e => {
   store.set('auto', P.auto ? '' : '0');
   if (P.auto) {
     const v = courseDraft.bpm;
-    store.set('bpm', v === diaryBpm() ? '' : JSON.stringify({d: new Date().toDateString(), v}));
+    store.set('bpm', v === diaryBpm() ? '' : JSON.stringify({d: dayStamp(), v}));
   } else {
     P.custom = draft;
     store.set('custom', JSON.stringify(draft));
@@ -265,7 +265,7 @@ $('plan-form').onsubmit = e => {
 };
 function renderRem() {
   const updateCount = () => { $('checked').textContent = document.querySelectorAll('[data-chk]:checked').length + ' / 3'; };
-  const day = new Date().toDateString();
+  const day = dayStamp();
   let st = {}; try { st = JSON.parse(store.get('chk')) || {}; } catch (e) {}
   if (st.day !== day) st = {day};
   document.querySelectorAll('[data-chk]').forEach((c) => { c.checked = !!st[c.dataset.chk]; c.onchange = () => { st[c.dataset.chk] = c.checked; store.set('chk', JSON.stringify(st)); updateCount(); }; });

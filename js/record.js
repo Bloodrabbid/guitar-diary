@@ -65,7 +65,7 @@ function openDone(manual, draft = null) {
   $('d-list').replaceChildren(...ids.map((n) => { const l = document.createElement('label'); l.innerHTML = `<span>${n}. ${EX[n - 1].t}<small data-now="${n}"></small></span><input type="number" inputmode="numeric" min="0" max="600" data-n="${n}" value="${manual ? '' : rounded[n]}" placeholder="мин">`; return l; }));
   if (draft) {
     $('d-title').textContent = 'Занятие на устройстве';
-    $('d-sum').textContent = 'Занятие за ' + new Date(draft.date).toLocaleDateString('ru-RU') + '. Проверь день и минуты.';
+    $('d-sum').textContent = 'Занятие за ' + dayOf(draft.date).toLocaleDateString('ru-RU') + '. Проверь день и минуты.';
     for (const inp of $('d-list').querySelectorAll('input')) inp.value = draft.minutes[inp.dataset.n] || '';
   }
   $('d-bpm').value = draft?.bpm || (manual ? '' : M.bpm);

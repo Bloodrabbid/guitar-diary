@@ -323,7 +323,7 @@ function saveProgram() {
   if (!S.plan || S.program == null || S.phase !== 'work' || !(S.i > 0 || S.total - S.left >= Math.min(60, S.total / 2))) return;
   const s = S.slots[S.i], spots = {...readData('program', null)?.spots};
   if (s.picks === 'auto') spots[spotKey(s)] = {index:S.index - S.index % 4, cycle:S.cycle};
-  store.set('program', JSON.stringify({n:S.program, d:new Date().toDateString(), spots}));
+  store.set('program', JSON.stringify({n:S.program, d:dayStamp(), night:1, spots}));
 }
 function keep() {
   if (!S?.exercise || S.manual) return;
@@ -334,7 +334,7 @@ function keep() {
   }
   const rest = S.phase === 'rest', i = shownSlot();
   const data = {
-    d:new Date().toDateString(), ids:S.ids, vars:S.vars, course:S.course, i, bpm:M.bpm, work:S.work, rest:S.rest,
+    d:dayStamp(), night:1, ids:S.ids, vars:S.vars, course:S.course, i, bpm:M.bpm, work:S.work, rest:S.rest,
     left:rest ? 0 : Math.ceil(S.left), index:S.index,
     pickMode:pickMode.value, legato:S.legato, cycle:S.cycle, hit:S.hit,
     program:S.program, extra:S.slots.map(({work, rest, picks}) => ({work, rest, picks})),
