@@ -35,6 +35,7 @@ test('Программа: четыре занятия, удары по круг�
 
   await open(11);
   assert.deepEqual(await state(), {n:0, min:90, play:77, ids:first, picks:'low,low,low,auto,low,auto,1,1,1,1', rest:3});
+  assert.equal(await page.evaluate(() => plan().slots.map(s => s.work).join()), '9,9,7,13,8,13,4,2,2,10');
   assert.match(await page.innerText('#resume-note'), /Змейка, 9 мин/);
   // Открыл и сразу закрыл — занятие не засчитано.
   await page.click('#go');
@@ -53,7 +54,7 @@ test('Программа: четыре занятия, удары по круг�
   await page.evaluate(() => { showStep(86, 0, 1); S.left = 500; keep(); });
   await page.reload();
   await page.waitForFunction('diaryLive');
-  assert.match(await page.innerText('#h-duration'), /^6\d мин/);
+  assert.match(await page.innerText('#h-duration'), /^58 мин/);
   await page.click('#go');
   assert.deepEqual(await page.evaluate(() => [S.index, S.cycle, workOf(S, S.i), restOf(S, S.i), S.slots[4].picks]), [86, 1, 13, 5, 'low']);
   await page.evaluate(() => { S.left = .01; });

@@ -11,10 +11,11 @@ const slotName = (ids, vars, i) => exerciseFor(slot(ids[i], vars?.[i])).t;
 const week1 = () => !last || last.summary.days < 7;
 // Программа на 90 минут по заданию урока 3: упражнения 1–8 без pull-off, пентатоника, трезвучия.
 // Два блока с перерывом. Блоки меняются местами через занятие: если закончить раньше, пропуск не копится в одних и тех же упражнениях.
+// Подтяжки самые тяжёлые для кистей, поэтому им всего по 2 минуты.
 const BLOCKS = [
-  [{id:3, work:9, picks:'pair'}, {id:1, work:9, picks:'pair'}, {id:2, work:5, picks:'pair'}, {id:4, variant:0, work:13, picks:'auto'}],
-  [{id:16, variant:0, work:6, picks:'pair'}, {id:4, variant:1, work:13, picks:'auto'}, {id:5, work:4, picks:'1'},
-    {id:7, work:4, picks:'1'}, {id:8, work:4, picks:'1'}, {id:17, variant:0, work:10, picks:'1'}]
+  [{id:3, work:9, picks:'pair'}, {id:1, work:9, picks:'pair'}, {id:2, work:7, picks:'pair'}, {id:4, variant:0, work:13, picks:'auto'}],
+  [{id:16, variant:0, work:8, picks:'pair'}, {id:4, variant:1, work:13, picks:'auto'}, {id:5, work:4, picks:'1'},
+    {id:7, work:2, picks:'1'}, {id:8, work:2, picks:'1'}, {id:17, variant:0, work:10, picks:'1'}]
 ];
 const BREAK = 5;
 // Номер занятия растёт, только если в прошлый раз играли: пропущенный день ничего не сдвигает.
