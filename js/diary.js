@@ -69,14 +69,17 @@ function activeTable() {
   // В последней заполненной таблице числа могли закончиться: тогда берём следующую, где есть сегодня.
   if (!t || !today(t)) for (let k = t + 1; k <= last.lastTable; k++) if (today(k)) { t = k; break; }
   // Выбор из настроек действует, пока в той таблице есть сегодняшний день или его нет нигде.
+  // Таблицу раньше последней заполненной не берём: числа в ней те же, а месяц прошлый.
   const chosen = +store.get('tbl');
-  if (chosen >= 1 && chosen <= last.lastTable && (today(chosen) || !t || !today(t))) return chosen;
+  if (chosen >= Math.max(1, t) && chosen <= last.lastTable && (today(chosen) || !t || !today(t))) return chosen;
   return t || 1;
 }
 const todayKey = () => { if (!last) return ''; const k = activeTable() + '|' + DAY(); return last.cur[k] ? k : ''; };
 function prevBpm() {
   if (!last) return null;
-  const keys = last.tabs[activeTable()] || [], today = todayKey();
+  // В новой таблице записей ещё нет, поэтому темп продолжаем из предыдущих.
+  const keys = [], today = todayKey();
+  for (let k = 1; k <= activeTable(); k++) keys.push(...last.tabs[k] || []);
   for (let i = (today ? keys.indexOf(today) : keys.length) - 1; i >= 0; i--) {
     const entry = last.cur[keys[i]];
     if (entry.minutes > 0 && entry.bpm != null) return entry.bpm;

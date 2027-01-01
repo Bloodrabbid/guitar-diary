@@ -75,7 +75,12 @@ const pending = () => readData('pending', null);
 const SAME_SESSION = 3 * 3600e3;
 const playedAt = o => Number(o?.t) || Date.parse(o?.d) + 12 * 3600e3 || 0;
 const isFresh = t => dayStamp(t) === dayStamp() || Math.abs(Date.now() - t) < SAME_SESSION;
-const dayKeyOf = t => activeTable() + '|' + dayOf(t).getDate();
+// Вчерашний день мог остаться в предыдущей таблице.
+function dayKeyOf(t) {
+  const day = dayOf(t).getDate(), active = activeTable();
+  if (last && dayStamp(t) !== dayStamp()) for (let k = active; k >= 1; k--) if (last.cur[k + '|' + day]) return k + '|' + day;
+  return active + '|' + day;
+}
 function savedTraining() {
   const t = readData('training', null);
   return t && choices[t.i] && t.played >= 0 && t.elapsed >= 0 && t.acc ? t : null;

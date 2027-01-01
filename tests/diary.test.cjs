@@ -56,6 +56,13 @@ test('Темп дня учитывает последнюю сыгранную �
   assert.equal(app.targetBpm(), 76);
 });
 
+test('В новой таблице темп продолжается с последнего занятия предыдущей', () => {
+  const app = diary(), day = siteDay().getDate(), before = (day + 29) % 31 + 1;
+  app.read(`,Дата,${before}\n,BPM,48\n,Гамма,5\n\n,Дата,${day}\n,BPM,\n,Гамма,`);
+  assert.equal(app.activeTable(), 2);
+  assert.equal(app.targetBpm(), 50);
+});
+
 test('Тестовый дневник не читает PIN и не удаляет рабочие минуты', () => {
   const storage = new Map();
   const app = diary('', storage);
@@ -103,10 +110,13 @@ test('Для записи берётся таблица, где есть сег�
   app.store.set('tbl', '1');
   app.read([table(other(3), 5), table(day, '')].join('\n\n'));
   assert.equal(app.activeTable(), 2);
+  app.read([table(day, 5), table(day, '')].join('\n\n'));
+  assert.equal(app.activeTable(), 1);
+  // В более поздней таблице уже играли: прошлый месяц с тем же числом не подходит.
   app.read([table(day, 5), table(day, 5)].join('\n\n'));
-  assert.equal(app.activeTable(), 1);
+  assert.equal(app.activeTable(), 2);
   app.read([table(other(3), 5), table(other(4), 5)].join('\n\n'));
-  assert.equal(app.activeTable(), 1);
+  assert.equal(app.activeTable(), 2);
   app.store.set('tbl', '');
   app.read([table(other(3), 5), table(other(4), 5), table(day, '')].join('\n\n'));
   assert.equal(app.activeTable(), 3);
